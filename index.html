@@ -1,13 +1,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>우리 구역</title>
+<title>도시미션 클리어</title>
 <!-- 카톡·문자로 주소를 보내면 뜨는 미리보기 카드 -->
 <meta name="description" content="계도 → 시정명령 → 대집행. 처인·기흥·수지구를 돌며 무단투기·불법 광고물을 정비하는 5일 근무 교육 게임">
 <meta property="og:type" content="website">
-<meta property="og:title" content="우리 구역 — 용인시 도시미관 교육 게임">
+<meta property="og:title" content="도시미션 클리어 — 용인시 도시미관 교육 게임">
 <meta property="og:description" content="계도 → 시정명령 → 대집행. 처인·기흥·수지구를 돌며 무단투기·불법 광고물을 정비하는 5일 근무 교육 게임">
-<meta property="og:image" content="https://mgy800712-bot.github.io/uriguyeok/og.jpg">
+<meta property="og:image" content="https://mgy800712-bot.github.io/uriguyeok/og.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://mgy800712-bot.github.io/uriguyeok/">
@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="우리 구역">
+<meta name="apple-mobile-web-app-title" content="도시미션 클리어">
 <meta name="theme-color" content="#11150f">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -94,8 +94,9 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
 #introInner,#introBot{flex:none;background:rgba(17,21,15,.8)}
 .ttl{position:relative;width:min(320px,86%);aspect-ratio:3/1;margin:2px auto 0;background:center/contain no-repeat;
   display:flex;align-items:center;justify-content:center;padding-bottom:5%}
-.ttl span{font-size:clamp(1.9rem,9.5vw,2.6rem);font-weight:700;color:#fff;letter-spacing:.06em;
+.ttl span{font-size:clamp(1.7rem,9vw,2.4rem);font-weight:700;color:#fff;letter-spacing:.02em;white-space:nowrap;
   text-shadow:0 3px 0 #0b3b22,0 0 2px #0b3b22,2px 2px 0 #0b3b22,-2px 2px 0 #0b3b22}
+.ttl em{font-style:normal;color:#ffd84a}
 .sub{text-align:center;font-size:.74rem;font-weight:700;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000}
 .how summary{cursor:pointer;font-size:.74rem;color:var(--ink2);text-align:center;list-style:none}
 .how summary::before{content:"▸ "}.how[open] summary::before{content:"▾ "}
@@ -269,7 +270,7 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
     <div class="newfoe" id="newfoe" hidden><img id="nfImg" alt=""><div><span class="nfk" id="nfK">새 위반</span><b id="nfName"></b><span id="nfDesc"></span></div></div>
 
     <div class="panel" id="intro">
-      <div class="ttl" id="ttl"><span>우리 구역</span></div>
+      <div class="ttl" id="ttl"><span>도시미션 <em>클리어</em></span></div>
       <div class="sub">용인시 도시미관 담당 · 금요일 18시까지</div>
       <div id="introInner">
         <div class="kick" style="text-align:center">담당 구역을 고르세요</div>
@@ -361,7 +362,7 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
   <div id="certPaper">
     <p class="corg">용인특례시</p>
     <h2>도시미관 직무교육 이수 확인서</h2>
-    <p class="csub">도시미관 교육 게임 「우리 구역」 · 월~금 5일 과정</p>
+    <p class="csub">도시미관 교육 게임 「도시미션 클리어」 · 월~금 5일 과정</p>
     <table>
       <tr><th>성명</th><td><input id="cName" type="text" maxlength="20" placeholder="직접 입력" autocomplete="off"><span class="pv" id="cNameP"></span></td></tr>
       <tr><th>소속</th><td><input id="cDept" type="text" maxlength="30" placeholder="직접 입력" autocomplete="off"><span class="pv" id="cDeptP"></span></td></tr>
@@ -373,7 +374,7 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
     <p class="hint">이수 코드를 <b>성명과 함께</b> 교육 담당자가 안내한 곳(설문·게시판)에 적어 주세요.</p>
     <div class="clab">다시 볼 문항</div>
     <div id="cLog"></div>
-    <p class="cnote">위 사람은 도시미관 직무교육 「우리 구역」 5일 과정을 끝까지 수행하였음을 확인합니다.</p>
+    <p class="cnote">위 사람은 도시미관 직무교육 「도시미션 클리어」 5일 과정을 끝까지 수행하였음을 확인합니다.</p>
     <p class="cdate" id="cDate"></p>
     <div class="csign"><span>확인자</span><span class="cline"></span><span>(서명)</span></div>
     <p class="cfoot">법령·과태료는 2026년 12월 기준입니다. 이 확인서는 이 기기의 플레이 기록으로 화면에서 만들어지며,<br>입력한 성명·소속을 포함해 <b>어떤 정보도 저장되거나 전송되지 않습니다.</b></p>
@@ -2603,7 +2604,7 @@ function shareCard(noImg){
     const fd=g.createLinearGradient(0,240,0,400); fd.addColorStop(0,"rgba(14,20,13,0)"); fd.addColorStop(1,"#1b2719"); g.fillStyle=fd; g.fillRect(0,240,720,160); }
   const T=function(t,y,sz,col,w){ g.font=(w||800)+" "+sz+"px "+FONT; g.fillStyle=col; g.textAlign="center"; g.fillText(t,360,y); };
   T("용인시 도시미관 교육 게임",440,24,"#9fb59a",600);
-  T("우리 구역",500,58,"#ffd84a",900);
+  T("도시미션 클리어",500,58,"#ffd84a",900);
   T(SH.day+" · 용인시 "+SH.gu,555,32,"#ffffff",700);
   T(SH.head,600,28,SH.ok?"#9be89b":"#ff9a8a",700);
   if(SH.stars!==null) T("★★★".slice(0,SH.stars)+"☆☆☆".slice(0,3-SH.stars),690,76,"#ffd84a",900);
@@ -2616,19 +2617,19 @@ function shareCard(noImg){
 }
 if(location.protocol==="file:"){ $("inviteBtn").hidden=true; $("shareBtn").hidden=true; }
 const GAME_URL="https://mgy800712-bot.github.io/uriguyeok/";   // 공개 주소(GitHub Pages)
-const INVITE="용인시 도시미관 교육 게임 「우리 구역」 — 휴대폰으로 바로 해 보세요";
+const INVITE="용인시 도시미관 교육 게임 「도시미션 클리어」 — 휴대폰으로 바로 해 보세요";
 $("inviteBtn").addEventListener("click",async function(){
-  try{ if(navigator.share){ await navigator.share({title:"우리 구역",text:INVITE,url:GAME_URL}); return; } }
+  try{ if(navigator.share){ await navigator.share({title:"도시미션 클리어",text:INVITE,url:GAME_URL}); return; } }
   catch(err){ if(err&&err.name==="AbortError") return; }                   // 공유창을 닫은 건 그대로
   let ok=false; try{ await navigator.clipboard.writeText(INVITE+"\n"+GAME_URL); ok=true; }catch(err){}
   const o=$("inviteOut"); o.hidden=false; o.textContent=(ok?"링크를 복사했습니다 — 카톡 대화방에 붙여넣으세요\n":"아래 주소를 길게 눌러 복사하세요\n")+GAME_URL; o.style.whiteSpace="pre-line";
 });
-function shareText(){ return "[우리 구역] "+SH.day+" · "+SH.gu+" "+(SH.ok?"클리어 "+SH.sec+"초":SH.head)+(SH.stars!==null?" "+"★★★".slice(0,SH.stars)+"☆☆☆".slice(0,3-SH.stars):"")+" · 처리 "+SH.kills+"건 — 용인시 도시미관 교육 게임\n나도 도전 → "+GAME_URL; }
+function shareText(){ return "[도시미션 클리어] "+SH.day+" · "+SH.gu+" "+(SH.ok?"클리어 "+SH.sec+"초":SH.head)+(SH.stars!==null?" "+"★★★".slice(0,SH.stars)+"☆☆☆".slice(0,3-SH.stars):"")+" · 처리 "+SH.kills+"건 — 용인시 도시미관 교육 게임\n나도 도전 → "+GAME_URL; }
 $("shareBtn").addEventListener("click",async function(){
   const c=shareCard(), txt=shareText();
   try{
     const blob=await new Promise(function(r){ c.toBlob(r,"image/png"); });
-    const f=new File([blob],"우리구역_기록.png",{type:"image/png"});
+    const f=new File([blob],"도시미션클리어_기록.png",{type:"image/png"});
     if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],text:txt}); return; }
   }catch(err){ if(err&&err.name==="AbortError") return; }                   // 공유창을 닫은 건 그대로 둔다
   $("shareOut").innerHTML="<img src='"+c.toDataURL("image/png")+"' alt='내 기록 카드'><p class='stats' style='text-align:center'>이미지를 길게 눌러 저장한 뒤 단톡방에 올려 보세요</p>";

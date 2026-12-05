@@ -1,6 +1,6 @@
 {
-  "name": "우리 구역 — 용인시 도시미관 교육 게임",
-  "short_name": "우리 구역",
+  "name": "도시미션 클리어 — 용인시 도시미관 교육 게임",
+  "short_name": "도시미션 클리어",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
