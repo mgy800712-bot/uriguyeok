@@ -116,6 +116,39 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
 #qQ{font-size:1.18rem;word-break:keep-all}
 #qA{text-align:left}
 .ox{display:flex;gap:12px}
+#cert{position:fixed;inset:0;z-index:20;overflow-y:auto;background:rgba(10,12,9,.95);padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:10px}
+#cert[hidden]{display:none}
+#certPaper{background:#fff;color:#1a1a1a;width:100%;max-width:520px;border-radius:6px;padding:22px 20px;font-size:13px;line-height:1.55}
+#certPaper .corg{margin:0;text-align:center;font-weight:700;color:#555;font-size:12px;letter-spacing:.3em}
+#certPaper h2{margin:4px 0 2px;text-align:center;font-size:20px;color:#1a1a1a}
+#certPaper .csub{text-align:center;color:#555;font-size:12px;margin:0 0 14px}
+#certPaper table{width:100%;border-collapse:collapse;margin-bottom:12px}
+#certPaper th{width:78px;text-align:left;color:#555;font-weight:700;padding:7px 0;border-bottom:1px solid #e3e3e3;font-size:12.5px}
+#certPaper td{padding:7px 0;border-bottom:1px solid #e3e3e3;color:#1a1a1a;opacity:1}
+#certPaper input{width:100%;box-sizing:border-box;font:inherit;padding:4px 6px;border:1px solid #bbb;border-radius:4px;background:#fff;color:#1a1a1a}
+#certPaper .pv{display:none}
+#certPaper .ccode{font-size:17px;font-weight:900;letter-spacing:1px;font-variant-numeric:tabular-nums}
+#certPaper .hint{background:#fff6d6;border-radius:6px;padding:7px 9px;font-size:12px;margin:0 0 12px;color:#1a1a1a}
+#certPaper .clab{font-size:12px;font-weight:800;color:#555;margin:6px 0}
+#certPaper .cl{font-size:12.5px;padding:6px 0;border-bottom:1px dashed #ddd}
+#certPaper .cl i{font-style:normal;color:#1f7a3d}
+#certPaper .cnote,#certPaper .cdate{text-align:center;margin:14px 0 0;color:#1a1a1a}
+#certPaper .csign{display:flex;justify-content:flex-end;align-items:flex-end;gap:8px;margin-top:14px}
+#certPaper .cline{display:inline-block;width:110px;border-bottom:1px solid #777;height:1em}
+#certPaper .cfoot{font-size:10.5px;color:#666;text-align:center;margin:14px 0 0;line-height:1.5}
+#cert .crow{display:flex;gap:10px;width:100%;max-width:520px}
+#cert .crow button{flex:1;margin:0}
+@media print{
+  @page{margin:16mm}
+  html,body{height:auto;background:#fff}
+  body>*:not(#cert){display:none!important}
+  #cert{position:static;display:block;background:#fff;padding:0;overflow:visible}
+  #certPaper{max-width:none;padding:0;border-radius:0}
+  #certPaper input{display:none}
+  #certPaper .pv{display:inline}
+  #certPaper .cl,#certPaper .cnote,#certPaper .cdate,#certPaper .csign{break-inside:avoid}
+  .noprint{display:none!important}
+}
 .oxb{flex:1;height:112px;border-radius:14px;border:2px solid var(--line);background:rgba(255,255,255,.05);font-size:3.4rem;font-weight:900;line-height:1}
 #qO{color:#4aa3ff} #qX{color:#ff6b5a}
 .oxb.right{border-color:#5fd068;background:rgba(95,208,104,.2)}
@@ -272,6 +305,7 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
         <div class="grid" id="grid"></div>
         <p id="dayTip"></p>
         <button class="solid" id="goBtn" type="button">출근</button>
+        <button class="ghost" id="certOpen" type="button" hidden>📄 이수 확인서 보기 · 인쇄</button>
         <div class="row2">
           <button class="ghost" id="shopBtn" type="button">🛠 장비 보급 · 💰<b id="budget">0</b></button>
           <button class="ghost" id="freeBtn" type="button">자유 근무 8분</button>
@@ -322,6 +356,30 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
   </section>
 
 </main>
+
+<div id="cert" hidden>
+  <div id="certPaper">
+    <p class="corg">용인특례시</p>
+    <h2>도시미관 직무교육 이수 확인서</h2>
+    <p class="csub">도시미관 교육 게임 「우리 구역」 · 월~금 5일 과정</p>
+    <table>
+      <tr><th>성명</th><td><input id="cName" type="text" maxlength="20" placeholder="직접 입력" autocomplete="off"><span class="pv" id="cNameP"></span></td></tr>
+      <tr><th>소속</th><td><input id="cDept" type="text" maxlength="30" placeholder="직접 입력" autocomplete="off"><span class="pv" id="cDeptP"></span></td></tr>
+      <tr><th>이수일시</th><td id="cWhen"></td></tr>
+      <tr><th>결과</th><td id="cResult"></td></tr>
+      <tr><th>이해도</th><td id="cQuiz"></td></tr>
+      <tr><th>이수 코드</th><td><span class="ccode" id="cCode"></span></td></tr>
+    </table>
+    <p class="hint">이수 코드를 <b>성명과 함께</b> 교육 담당자가 안내한 곳(설문·게시판)에 적어 주세요.</p>
+    <div class="clab">다시 볼 문항</div>
+    <div id="cLog"></div>
+    <p class="cnote">위 사람은 도시미관 직무교육 「우리 구역」 5일 과정을 끝까지 수행하였음을 확인합니다.</p>
+    <p class="cdate" id="cDate"></p>
+    <div class="csign"><span>확인자</span><span class="cline"></span><span>(서명)</span></div>
+    <p class="cfoot">법령·과태료는 2026년 12월 기준입니다. 이 확인서는 이 기기의 플레이 기록으로 화면에서 만들어지며,<br>입력한 성명·소속을 포함해 <b>어떤 정보도 저장되거나 전송되지 않습니다.</b></p>
+  </div>
+  <div class="crow noprint"><button class="solid" id="cPrint" type="button">인쇄 · PDF로 저장</button><button class="ghost" id="cClose" type="button">닫기</button></div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -592,7 +650,7 @@ function firstOpen(){ const w=weekLoad(); let k=0; for(let i=0;i<5;i++){ if(i===
 DAYK=firstOpen();
 /* 근무표 화면 — 5일 × 3단계 칸, 별, 잠김, 예산, 장비 보급 */
 function buildMap(){
-  const w=weekLoad(), g=$("grid"); g.innerHTML="";
+  const w=weekLoad(), g=$("grid"); g.innerHTML=""; $("certOpen").hidden=!w.edu;
   DAYS.forEach(function(d,i){
     const open=i===0||w.s[i-1]>0, b=document.createElement("button");
     b.type="button"; b.disabled=!open;
@@ -646,7 +704,8 @@ function fit(){
    효과음은 전부 Web Audio로 합성합니다. 음원 파일이 없으므로
    용량 0, 출처 문제 0, 타이밍은 프레임에 정확히 붙습니다.
    ──────────────────────────────────────────────────────────── */
-let AC=null, master=null, muted=false, bgmEl=null, bgmName="";
+let AC=null, master=null, muted=location.protocol==="file:",   /* 교육용 zip(사무실 PC)은 소리 꺼진 채 시작 */
+    bgmEl=null, bgmName="";
 function audioOn(){
   if(AC) return;
   try{
@@ -702,6 +761,7 @@ function bgm(name,loop){
   bgmEl.loop=loop!==false; bgmEl.volume=0.34;
   bgmEl.play().catch(function(){});
 }
+$("mute").textContent=muted?"♪ 끔":"♪ 켬";
 $("mute").addEventListener("click",function(){
   muted=!muted;
   $("mute").textContent = muted ? "♪ 끔" : "♪ 켬";
@@ -2401,6 +2461,7 @@ function finish(survived,how){
     if(newBest) w.t[DAYK]=elT;
     SH.stars=n; SH.rank=RANKS[rankOf(starSum(w))].n; SH.best=w.t[DAYK]; SH.newBest=newBest&&hadBest;
     w.b+=pay; weekSave(w);
+    S.eduNow=survived&&!w.edu&&w.s.every(function(v){ return v>0; });
     const after=starSum(w), ra=rankOf(after);
     st="<div class='stars'>"+"★★★".slice(0,n)+"☆☆☆".slice(0,3-n)+"</div>"
       +"<div class='pay'>💰 예산 +"+pay+"<b>"+(survived?"클리어 60 · 별 "+(n*20)+(first?" · 첫 클리어 40":"")+(goalOk?" · 교육 목표 40":""):"야근 수당 25 — 장비를 강화하고 다시 도전!")+"</b>"
@@ -2428,23 +2489,23 @@ function finish(survived,how){
 /* ── 퇴근 전 OX 퀴즈 — 판이 끝날 때마다 3문제. 그날 주제(d=요일) 우선, 지난 요일 문제로 복습, 덜 나온 문제부터.
    근거는 위 LAW·결과 화면 교육 포인트와 같은 내용만 쓴다. 정답 1개당 예산 +10(주간 근무) ── */
 const OXQ=[
-  {d:0,a:false,i:"butts",q:"담배꽁초 한 개쯤은 길에 버려도 과태료 대상이 아니다.",e:"꽁초·휴지 같은 소량 투기도 과태료 대상입니다.",l:"폐기물관리법 제8조 · 과태료 5만 원"},
-  {d:0,a:true, i:"bag",q:"쓰레기를 봉투에 담아 길에 버리면, 꽁초를 버릴 때보다 과태료가 크다.",e:"봉투째 버리면 20만 원, 꽁초·휴지는 5만 원입니다.",l:"폐기물관리법 시행령 과태료 부과기준"},
+  {d:0,a:false,t:1,i:"butts",q:"담배꽁초 한 개쯤은 길에 버려도 과태료 대상이 아니다.",e:"꽁초·휴지 같은 소량 투기도 과태료 대상입니다.",l:"폐기물관리법 제8조 · 과태료 5만 원"},
+  {d:0,a:true, t:1,i:"bag",q:"쓰레기를 봉투에 담아 길에 버리면, 꽁초를 버릴 때보다 과태료가 크다.",e:"봉투째 버리면 20만 원, 꽁초·휴지는 5만 원입니다.",l:"폐기물관리법 시행령 과태료 부과기준"},
   {d:0,a:false,i:"pile",q:"상습 투기 장소는 단속만 강화하면 투기가 사라진다.",e:"단속만으로는 다시 쌓입니다. 수거함 설치 같은 환경 개선을 함께 해야 끊깁니다.",l:"월요일 교육 목표 — 버릴 곳을 만든다"},
   {d:0,a:false,i:"cctv",q:"CCTV에 얼굴이 찍히면 담당 공무원이 바로 신원을 조회해 과태료를 매길 수 있다.",e:"수사가 아니면 영상 속 인물을 조회할 근거가 없습니다. CCTV만 늘려서는 투기자를 특정하기 어렵습니다.",l:"과태료는 위반자 특정이 먼저"},
   {d:0,a:true, i:"notice",q:"작은 무질서를 방치하면 더 큰 무질서로 번진다는 이론을 '깨진 유리창 이론'이라고 한다.",e:"쓰레기 한 봉지를 그대로 두면 그 자리에 투기가 몰립니다. 초기에 치우는 이유입니다.",l:"깨진 유리창 이론(윌슨·켈링, 1982)"},
-  {d:1,a:false,i:"banner",q:"불법 현수막도 일반 행정대집행처럼 계고와 영장 통지를 반드시 거쳐야 철거할 수 있다.",e:"현수막 같은 광고물은 계고·영장 통지를 생략할 수 있는 특례가 있습니다.",l:"옥외광고물법 제10조의2"},
-  {d:1,a:true, i:"ic_fine",q:"불법 현수막을 내건 사람에게는 과태료를 물릴 수 있다.",e:"철거로 끝내지 않고 게시자에게 과태료를 매겨야 다시 걸지 않습니다.",l:"옥외광고물법 제20조"},
+  {d:1,a:false,t:1,i:"banner",q:"불법 현수막도 일반 행정대집행처럼 계고와 영장 통지를 반드시 거쳐야 철거할 수 있다.",e:"현수막 같은 광고물은 계고·영장 통지를 생략할 수 있는 특례가 있습니다.",l:"옥외광고물법 제10조의2"},
+  {d:1,a:true, t:1,i:"ic_fine",q:"불법 현수막을 내건 사람에게는 과태료를 물릴 수 있다.",e:"철거로 끝내지 않고 게시자에게 과태료를 매겨야 다시 걸지 않습니다.",l:"옥외광고물법 제20조"},
   {d:1,a:true, i:"pole",q:"가게 홍보 현수막은 원칙적으로 신고한 뒤 지정 게시대에 걸어야 한다.",e:"가로등·가로수에 아무렇게나 건 상업용 현수막은 불법 광고물입니다.",l:"옥외광고물법 · 현수막 지정 게시대"},
   {d:1,a:true, i:"flyer",q:"길에 마구 뿌린 불법 전단도 과태료 대상이 될 수 있다.",e:"전단도 옥외광고물법이 다루는 광고물입니다.",l:"옥외광고물법 제20조"},
-  {d:2,a:false,i:"sign",q:"내 가게 앞 보도라면 입간판을 세워 두어도 괜찮다.",e:"보도는 보행자를 위해 비워야 합니다. 입간판도 신속 철거 특례 대상입니다.",l:"옥외광고물법 제10조의2"},
-  {d:2,a:false,i:"bike",q:"길에 오래 방치된 자전거는 발견 즉시 폐기해도 된다.",e:"안내장을 붙이고, 기간이 지나면 옮겨 보관하고, 공고한 뒤에 처분합니다.",l:"자전거 이용 활성화에 관한 법률 제20조"},
-  {d:2,a:true, i:"ic_exec",q:"행정대집행은 보통 문서로 계고한 뒤 대집행 영장을 통지하고 실행한다.",e:"계고 → 영장 통지 → 실행. 절차를 건너뛰면 처분이 위법해질 수 있습니다.",l:"행정대집행법 제3조"},
+  {d:2,a:false,t:1,i:"sign",q:"내 가게 앞 보도라면 입간판을 세워 두어도 괜찮다.",e:"보도는 보행자를 위해 비워야 합니다. 입간판도 신속 철거 특례 대상입니다.",l:"옥외광고물법 제10조의2"},
+  {d:2,a:false,t:1,i:"bike",q:"길에 오래 방치된 자전거는 발견 즉시 폐기해도 된다.",e:"안내장을 붙이고, 기간이 지나면 옮겨 보관하고, 공고한 뒤에 처분합니다.",l:"자전거 이용 활성화에 관한 법률 제20조"},
+  {d:2,a:true, t:1,i:"ic_exec",q:"행정대집행은 보통 문서로 계고한 뒤 대집행 영장을 통지하고 실행한다.",e:"계고 → 영장 통지 → 실행. 절차를 건너뛰면 처분이 위법해질 수 있습니다.",l:"행정대집행법 제3조"},
   {d:2,a:false,i:"doc",q:"행정대집행에 든 비용은 행정청이 모두 부담한다.",e:"대집행 비용은 의무를 이행하지 않은 사람에게 징수합니다.",l:"행정대집행법 제2조 · 제5조 · 제6조"},
-  {d:3,a:true, i:"bulky",q:"소파 같은 대형폐기물은 배출 신고를 하고 필증(스티커)을 붙여 내놓아야 한다.",e:"신고 없이 내놓으면 무단투기가 됩니다.",l:"폐기물관리법 · 시 조례"},
+  {d:3,a:true, t:1,i:"bulky",q:"소파 같은 대형폐기물은 배출 신고를 하고 필증(스티커)을 붙여 내놓아야 한다.",e:"신고 없이 내놓으면 무단투기가 됩니다.",l:"폐기물관리법 · 시 조례"},
   {d:3,a:false,i:"bulky",q:"대형폐기물은 신고 없이 집 앞에 두기만 하면 알아서 수거해 간다.",e:"배출 신고를 해야 수거합니다. 신고 없이 두면 무단투기로 과태료 대상입니다.",l:"폐기물관리법 · 시 조례"},
-  {d:3,a:false,i:"protest",q:"1인 시위 현수막도 불법 광고물이니 담당자가 바로 철거하면 된다.",e:"1인 시위 물품은 함부로 손대면 안 됩니다. 철거했다가 재물손괴로 고소당해 벌금을 받은 사례가 있습니다.",l:"춘천시 사례 · 약식기소 벌금 50만 원"},
-  {d:4,a:true, i:"king",q:"도로에 물건을 쌓아 통행을 막으면 도로법 위반이 될 수 있다.",e:"도로에 장애물을 쌓는 행위는 금지됩니다. 시정명령을 따르지 않으면 대집행합니다.",l:"도로법 제75조"}
+  {d:3,a:false,t:1,i:"protest",q:"1인 시위 현수막도 불법 광고물이니 담당자가 바로 철거하면 된다.",e:"1인 시위 물품은 함부로 손대면 안 됩니다. 철거했다가 재물손괴로 고소당해 벌금을 받은 사례가 있습니다.",l:"춘천시 사례 · 약식기소 벌금 50만 원"},
+  {d:4,a:true, t:1,i:"king",q:"도로에 물건을 쌓아 통행을 막으면 도로법 위반이 될 수 있다.",e:"도로에 장애물을 쌓는 행위는 금지됩니다. 시정명령을 따르지 않으면 대집행합니다.",l:"도로법 제75조"}
 ];
 const QSEEN={};   // 이번 접속에서 나온 횟수 — 같은 문제가 연달아 나오지 않게
 let QZ=null;
@@ -2455,13 +2516,14 @@ function quizPick(){
     .sort(function(a,b){ return a.k-b.k; }).slice(0,3).map(function(o){ return o.q; });
 }
 function quizStart(){
-  QZ={list:quizPick(), i:0, ok:0};
-  $("qHead").textContent=$("oK").textContent+" — "+$("oT").textContent;
+  const edu=!!S.eduNow;
+  QZ={list:edu?OXQ.filter(function(q){ return q.t; }):quizPick(), i:0, ok:0, edu:edu, wrong:[]};
+  $("qHead").textContent=edu?"🎓 5일 근무를 모두 마쳤습니다 — 10문항을 풀면 이수 코드와 확인서가 나옵니다":$("oK").textContent+" — "+$("oT").textContent;
   $("quiz").hidden=false; quizShow();
 }
 function quizShow(){
   const q=QZ.list[QZ.i];
-  $("qK").textContent="📝 퇴근 전 OX 퀴즈 · "+(QZ.i+1)+" / "+QZ.list.length;
+  $("qK").textContent=(QZ.edu?"🎓 종합 이해도 확인 · ":"📝 퇴근 전 OX 퀴즈 · ")+(QZ.i+1)+" / "+QZ.list.length;
   const im=IMG[q.i]; $("qImg").hidden=!im; if(im) $("qImg").src=im.src;
   $("qQ").textContent=q.q; $("qA").hidden=true; $("qNext").hidden=true;
   $("qO").className=$("qX").className="oxb"; $("qO").disabled=$("qX").disabled=false;
@@ -2469,12 +2531,12 @@ function quizShow(){
 function quizAns(v){
   const q=QZ.list[QZ.i], ok=v===q.a;
   if(ok){ QZ.ok++; SFX.chime(); } else tone({f:200,to:140,d:0.28,v:0.14,type:"square"});
-  QSEEN[q.q]=(QSEEN[q.q]||0)+1;
+  QSEEN[q.q]=(QSEEN[q.q]||0)+1; if(!ok) QZ.wrong.push(QZ.i);
   $("qO").disabled=$("qX").disabled=true;
   $(q.a?"qO":"qX").className="oxb right"; if(!ok) $(v?"qO":"qX").className="oxb wrong";
   $("qA").innerHTML="<strong>"+(ok?"⭕ 정답!":"❌ 아쉬워요 — 정답은 "+(q.a?"O":"X"))+"</strong><em>"+esc(q.e)+"</em><em>근거 · "+esc(q.l)+"</em>";
   $("qA").hidden=false;
-  $("qNext").textContent=QZ.i<QZ.list.length-1?"다음 문제 →":"결과 보기 →"; $("qNext").hidden=false;
+  $("qNext").textContent=QZ.i<QZ.list.length-1?"다음 문제 →":QZ.edu?"이수 확인서 보기 →":"결과 보기 →"; $("qNext").hidden=false;
 }
 $("qO").addEventListener("click",function(){ quizAns(true); });
 $("qX").addEventListener("click",function(){ quizAns(false); });
@@ -2488,7 +2550,46 @@ $("qNext").addEventListener("click",function(){
   }
   $("oStar").insertAdjacentHTML("beforeend","<p class='stats' style='text-align:center'>"+line+"</p>");
   $("quiz").hidden=true; $("over").hidden=false; $("againBtn").focus();
+  if(QZ.edu){
+    const w=weekLoad(); w.edu={c:makeCode(QZ.ok), s:QZ.ok, n:QZ.list.length, at:Date.now(), w:QZ.wrong}; weekSave(w);
+    $("oStar").insertAdjacentHTML("beforeend","<button class='solid' id='certBtn' type='button'>📄 이수 확인서 보기 · 인쇄</button>");
+    openCert();
+  }
 });
+
+/* ── 이수 — 5일을 처음 마치면 종합 10문항 → 이수 코드 + 확인서(A4 인쇄·PDF). 「퇴근까지 살아남기」 교육용 판과 같은 형식·같은 운영.
+   코드: 날짜(YYMMDD)-점수(2자리)-무작위 4자-검사 1자. 검사 글자에 "UR"을 섞어 퇴근까지 코드와 서로 통하지 않게 했다.
+   ponytail: 서버 없이 만드는 코드라 마음먹고 위조하면 막을 수 없다. 출결이 법적 효력을 가져야 하면 내부 교육 시스템 연동으로. */
+const CODE_AB="ACDEFGHJKLMNPQRTUVWXY34679";
+function codeCheck(body){ let h=0; for(const c of "UR"+body) h=(h*31+c.charCodeAt(0))%9973; return CODE_AB[h%CODE_AB.length]; }
+function makeCode(score){
+  const d=new Date(), p=function(n){ return String(n).padStart(2,"0"); };
+  let r=""; for(let i=0;i<4;i++) r+=CODE_AB[Math.floor(Math.random()*CODE_AB.length)];
+  const body=String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+"-"+p(score)+"-"+r;
+  return body+"-"+codeCheck(body);
+}
+function openCert(){
+  const w=weekLoad(), e=w.edu; if(!e) return;
+  const d=new Date(e.at), p=function(n){ return String(n).padStart(2,"0"); }, L=OXQ.filter(function(q){ return q.t; });
+  $("cWhen").textContent=d.getFullYear()+". "+p(d.getMonth()+1)+". "+p(d.getDate())+". "+p(d.getHours())+":"+p(d.getMinutes());
+  $("cDate").textContent=d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일";
+  $("cResult").textContent="월~금 5일 근무 완료 · 별 "+starSum(w)+"/15 · "+RANKS[rankOf(starSum(w))].n;
+  $("cQuiz").textContent=e.n+"문항 중 "+e.s+"문항 정답";
+  $("cCode").textContent=e.c;
+  $("cLog").innerHTML=e.w.length?e.w.map(function(i){ const q=L[i];
+      return "<div class='cl'><b>"+esc(q.q)+"</b><br><i>정답 "+(q.a?"O":"X")+" — "+esc(q.e)+"</i> ("+esc(q.l)+")</div>"; }).join("")
+    :"<div class='cl'>"+e.n+"문항을 모두 맞혔습니다.</div>";
+  $("cert").hidden=false;
+}
+(function(){
+  const nm=$("cName"), dp=$("cDept");
+  const sync=function(){ $("cNameP").textContent=nm.value||"　　　　　"; $("cDeptP").textContent=dp.value||"　　　　　"; };
+  nm.addEventListener("input",sync); dp.addEventListener("input",sync); sync();
+})();
+$("cPrint").addEventListener("click",function(){ window.print(); });
+$("cClose").addEventListener("click",function(){ $("cert").hidden=true; });
+$("certOpen").addEventListener("click",openCert);
+$("oStar").addEventListener("click",function(e){ if(e.target.id==="certBtn") openCert(); });
 
 /* 기록 카드 — 결과를 이미지 한 장으로(단톡방 공유용). 서버 없이 이 기기에서 그린다 */
 let SH={};
@@ -2513,6 +2614,7 @@ function shareCard(noImg){
   if(im){ try{ c.toDataURL(); }catch(err){ return shareCard(true); } }        // 그림이 막히면 글자만
   return c;
 }
+if(location.protocol==="file:"){ $("inviteBtn").hidden=true; $("shareBtn").hidden=true; }
 const GAME_URL="https://mgy800712-bot.github.io/uriguyeok/";   // 공개 주소(GitHub Pages)
 const INVITE="용인시 도시미관 교육 게임 「우리 구역」 — 휴대폰으로 바로 해 보세요";
 $("inviteBtn").addEventListener("click",async function(){
