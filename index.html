@@ -139,7 +139,15 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
 #certPaper .cfoot{font-size:10.5px;color:#666;text-align:center;margin:14px 0 0;line-height:1.5}
 #cert .crow{display:flex;gap:10px;width:100%;max-width:520px}
 #cert .crow button{flex:1;margin:0}
+#goals{display:flex;flex-direction:column;gap:1px;margin-top:8px;padding-top:7px;border-top:1px solid #ffffff22;font-size:.72rem;line-height:1.4;color:var(--ink2);word-break:keep-all}
+#goals b{color:#ffd84a;font-size:.76rem}
+@media (min-width:760px){
+  html{background:#070b06} body{background:transparent}
+  body::before{content:'';position:fixed;inset:-60px;z-index:-1;background:url(assets/title_bg.webp) center/cover no-repeat;filter:blur(26px) brightness(.36) saturate(.8)}
+  #app{box-shadow:0 0 70px #000c}
+}
 @media print{
+  body::before{display:none!important}
   @page{margin:16mm}
   html,body{height:auto;background:#fff}
   body>*:not(#cert){display:none!important}
@@ -276,6 +284,7 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
         <div class="kick" style="text-align:center">담당 구역을 고르세요</div>
         <div class="gu" id="guPick"></div>
         <p id="guTip"></p>
+      <div id="goals"><b>🎯 학습 목표 — 5일 과정을 마치면</b><span>① 위반 유형별 근거 법령·과태료를 안다</span><span>② 계도 → 시정명령 → 대집행 순서를 지킨다</span><span>③ 1인 시위처럼 함부로 손대면 안 되는 것을 가린다</span></div>
       </div>
       <div style="flex:1;min-height:36px"></div>   <!-- 포스터 속 주인공이 보이는 자리 -->
       <div id="introBot">
@@ -563,7 +572,7 @@ const ART=["king","officer","officer_hurt","officer_tired","crew","bag","banner"
   "manhole","fence","crosswalk","title_bg","end_court","end_mayor","end_home",
   "tile_road","tile_grass","tile_walk"];
 const IMG={}, FLASH={}, PAT={};
-let GAME_SEC=480, BOSS_AT=[180,360,400], BOSS_K=["pile","truck","king"];
+let ASSIST=false, GAME_SEC=480, BOSS_AT=[180,360,400], BOSS_K=["pile","truck","king"];
 const ZOOM=1.4;
 /* ──────────────────────────────────────────────────────────────
    주간 근무표 — 월~금 하루씩. 하루를 버티면 다음 날이 열린다.
@@ -1043,7 +1052,8 @@ function near(arr,o,a){
 
 function newGame(){
   DAY=DAYK>=0?STAGES[DAYK]:null; nextDay=null;
-  GAME_SEC=DAY?DAY.sec:480;
+  ASSIST=!!DAY&&((weekLoad().f||[])[DAYK]||0)>=2;   // 같은 요일 2번 연속 실패하면 지원 인력 투입
+  GAME_SEC=(DAY?DAY.sec:480)+(ASSIST?30:0);
   BOSS_AT=DAY?[]:[180,360,400];
   BOSS_K=DAY?[DAY.fin||""]:["pile","truck","king"];
   S={ x:0,y:0, t:GAME_SEC, spd:120, hp:0, maxhp:100, lvl:1, xp:0, next:4,
@@ -1067,7 +1077,7 @@ function newGame(){
   $("clBar").hidden=!DAY; $("stamp").hidden=true; S.mis=null; S.misDone=0; S.misOk=0;
   E=[];G=[];B=[];FX=[];PT=[];POP=[];BINS=[];CCTVS=[];ORDERS=[];FINES=[];DUST=[]; buildWeighted();
   spawnAcc=0; seenProt=false; NFQ=[]; nfT=0; $("newfoe").hidden=true; shake=0; hitstop=0; flashScreen=0; hurtFx=0; bossIdx=0; tickedAt=-1;
-  hint("아무 곳이나 눌러 조이스틱 — 끌어서 이동. 정비는 자동",4);
+  hint(ASSIST?"🛟 지원 인력 투입 — 시간 +30초 · 보스 체력 −30%":"아무 곳이나 눌러 조이스틱 — 끌어서 이동. 정비는 자동",4);
   if(DAY) NFQ.push({img:"ic_week",kick:(DAYK+1)+"일차 · "+DAY.n,nm:DAY.t,ds:"화살표 따라 거점 "+DAY.hs.length+"곳 정비 → "+FOE[DAY.fin].nm+" 정리!"});
   if(DAYK<=0 && !TUT){                                       // 기능 설명은 첫날 한 번만
     TUT=1;
@@ -1136,7 +1146,7 @@ function spawnAt(k,x,y,elite){
   const F=FOE[k], el=(GAME_SEC-S.t)*S.elRate+S.elBase;
   let hp=F.hp*(F.danger||F.boss?1:1+el/320), spd=F.spd*(F.boss?30:62+el/10);
   if(DAY && !F.boss && !F.danger) hp*=1.1;
-  if(DAY && F.boss) hp*=DAY.bossK;
+  if(DAY && F.boss) hp*=DAY.bossK*(ASSIST?0.7:1);
   if(elite){ hp*=ELITE_HP; spd*=0.85; NFQ.push({img:F.img,nm:elite.nm,ds:elite.ds}); }
   E.push({x:x,y:y,k:k,hp:hp,mx:hp,spd:spd,flash:0,sp:Math.random()*6,life:F.danger?28+Math.random()*12:0,
           elite:elite||null, sc:elite?ELITE_SC:1});
@@ -2428,9 +2438,9 @@ function finish(survived,how){
   SH={ok:survived, head:$("oT").textContent, img:img, day:DAY?DAY.n:"자유 근무", gu:GU[GUK].n, sec:el, kills:S.kills, score:S.score, lvl:S.lvl, proc:S.procOk, stars:null, rank:"", best:0, newBest:false};
   $("shareOut").innerHTML="";
   $("oS").innerHTML="버틴 시간 <b>"+Math.floor(el/60)+"분 "+(el%60)+"초</b> · 처리 <b>"+S.kills+"건</b> · 점수 <b>"+S.score+"</b> · 레벨 <b>"+S.lvl+"</b>";
-  $("oE1").innerHTML="<strong>1인 시위 현수막은 건드리면 안 됩니다.</strong><em>춘천시 광고물정비팀은 1인 시위 현수막을 철거했다가 재물손괴로 고소당해 약식기소, 벌금 50만 원을 받았습니다. 고소당하면 적극행정 면책과 소송대리인 선임 지원을 받을 수 있습니다. 게임에서는 <b>법률지원 신청</b>이 그 역할입니다."
+  $("oE1").innerHTML="<strong>1인 시위 현수막은 함부로 떼면 안 됩니다.</strong><em>춘천시 광고물팀 공무원 3명은 2021년 1인 시위 현수막을 떼었다가 재물손괴로 고소당해 벌금 50만 원 약식명령을 받았고, 정식재판 끝에 2023년 무죄(정당행위)를 받기까지 2년이 걸렸습니다. 철거 전에 근거를 확인하고 기록을 남기세요. 고소당하면 적극행정 면책과 소송대리인 선임 지원을 받을 수 있습니다. 게임에서는 <b>법률지원 신청</b>이 그 역할입니다."
     +(S.protHit?" 이번에 "+S.protHit+"번 닿으셨습니다.":"")+"</em>";
-  $("oE2").innerHTML="<strong>CCTV를 늘려도 특정은 못 합니다.</strong><em>수사가 아니면 영상 속 인물을 조회할 근거가 없습니다. 광주 5개 구는 CCTV 900여 대로 과태료가 한 자릿수, 수원시는 499대로 2,600여 건이었습니다. 장비가 아니라 운영 방식의 차이입니다. 게임에서 <b>수거함</b> 주변에 위반이 아예 안 생기는 이유입니다.</em>";
+  $("oE2").innerHTML="<strong>CCTV를 늘려도 특정은 못 합니다.</strong><em>얼굴 영상만으로는 신원을 바로 조회할 수 없습니다. 광주 5개 구는 CCTV 900여 대로 과태료가 한 자릿수, 수원시는 499대로 2,600여 건이었습니다. 장비가 아니라 운영 방식의 차이입니다. 게임에서 <b>수거함</b> 주변에 위반이 아예 안 생기는 이유입니다.</em>";
   /* 오늘 처리한 위반과 근거 + 적법절차 결과 */
   const ks=Object.keys(S.cl).sort(function(a,b){ return S.cl[b]-S.cl[a]; }).slice(0,5);
   $("oR").innerHTML="<strong>오늘 "+GU[GUK].n+"에서 처리한 위반과 근거</strong><em>현장 특성 — "+GU[GUK].tip+"</em>"
@@ -2460,6 +2470,7 @@ function finish(survived,how){
     w.t=w.t||[0,0,0,0,0];                                                     // 요일별 최고 기록(정비 시간, 짧을수록 좋다)
     const elT=Math.round(GAME_SEC-Math.max(0,S.t)), hadBest=w.t[DAYK]>0, newBest=survived&&(!hadBest||elT<w.t[DAYK]);
     if(newBest) w.t[DAYK]=elT;
+    w.f=w.f||[0,0,0,0,0]; w.f[DAYK]=survived?0:w.f[DAYK]+1;                   // 요일별 연속 실패 수(실패 보조)
     SH.stars=n; SH.rank=RANKS[rankOf(starSum(w))].n; SH.best=w.t[DAYK]; SH.newBest=newBest&&hadBest;
     w.b+=pay; weekSave(w);
     S.eduNow=survived&&!w.edu&&w.s.every(function(v){ return v>0; });
@@ -2467,6 +2478,7 @@ function finish(survived,how){
     st="<div class='stars'>"+"★★★".slice(0,n)+"☆☆☆".slice(0,3-n)+"</div>"
       +"<div class='pay'>💰 예산 +"+pay+"<b>"+(survived?"클리어 60 · 별 "+(n*20)+(first?" · 첫 클리어 40":"")+(goalOk?" · 교육 목표 40":""):"야근 수당 25 — 장비를 강화하고 다시 도전!")+"</b>"
       +"<span class='stats' id='budNow'>보유 예산 💰"+w.b+" · 근무표에서 장비 보급</span></div>"
+      +(!survived&&w.f[DAYK]>=2?"<p class='stats' style='text-align:center'>🛟 <b>다음 도전에 지원 인력 투입</b> — 시간 +30초 · 보스 체력 −30%</p>":"")
       +(survived?"<p class='stats' style='text-align:center'>"+(SH.newBest?"🏅 <b>최고 기록 갱신!</b> ":"")+"정비 시간 <b>"+SH.sec+"초</b> · 이 요일 최고 <b>"+SH.best+"초</b></p>":"")
       +"<p class='stats' style='text-align:center'>"+(got[0]?"✅":"❌")+" 정비 완료 · "+(got[1]?"✅":"❌")+" 시간 25% 남김 · "+(got[2]?"✅":"❌")+" 민원 절반 아래</p>"
       +"<div class='lesson'>"
@@ -2493,19 +2505,19 @@ const OXQ=[
   {d:0,a:false,t:1,i:"butts",q:"담배꽁초 한 개쯤은 길에 버려도 과태료 대상이 아니다.",e:"꽁초·휴지 같은 소량 투기도 과태료 대상입니다.",l:"폐기물관리법 제8조 · 과태료 5만 원"},
   {d:0,a:true, t:1,i:"bag",q:"쓰레기를 봉투에 담아 길에 버리면, 꽁초를 버릴 때보다 과태료가 크다.",e:"봉투째 버리면 20만 원, 꽁초·휴지는 5만 원입니다.",l:"폐기물관리법 시행령 과태료 부과기준"},
   {d:0,a:false,i:"pile",q:"상습 투기 장소는 단속만 강화하면 투기가 사라진다.",e:"단속만으로는 다시 쌓입니다. 수거함 설치 같은 환경 개선을 함께 해야 끊깁니다.",l:"월요일 교육 목표 — 버릴 곳을 만든다"},
-  {d:0,a:false,i:"cctv",q:"CCTV에 얼굴이 찍히면 담당 공무원이 바로 신원을 조회해 과태료를 매길 수 있다.",e:"수사가 아니면 영상 속 인물을 조회할 근거가 없습니다. CCTV만 늘려서는 투기자를 특정하기 어렵습니다.",l:"과태료는 위반자 특정이 먼저"},
+  {d:0,a:false,i:"cctv",q:"CCTV에 얼굴이 찍히면 담당 공무원이 바로 신원을 조회해 과태료를 매길 수 있다.",e:"얼굴 영상만으로 신원을 바로 조회할 수는 없어, CCTV만으로는 투기자를 특정하기 어렵습니다. 차량 번호·목격 진술 같은 단서가 함께 있어야 합니다.",l:"과태료는 위반자 특정이 먼저"},
   {d:0,a:true, i:"notice",q:"작은 무질서를 방치하면 더 큰 무질서로 번진다는 이론을 '깨진 유리창 이론'이라고 한다.",e:"쓰레기 한 봉지를 그대로 두면 그 자리에 투기가 몰립니다. 초기에 치우는 이유입니다.",l:"깨진 유리창 이론(윌슨·켈링, 1982)"},
-  {d:1,a:false,t:1,i:"banner",q:"불법 현수막도 일반 행정대집행처럼 계고와 영장 통지를 반드시 거쳐야 철거할 수 있다.",e:"현수막 같은 광고물은 계고·영장 통지를 생략할 수 있는 특례가 있습니다.",l:"옥외광고물법 제10조의2"},
+  {d:1,a:false,t:1,i:"banner",q:"불법 현수막도 일반 행정대집행처럼 계고와 영장 통지를 반드시 거쳐야 철거할 수 있다.",e:"현수막·입간판·벽보·전단은 정식 절차로는 목적을 이루기 어려울 때 계고·영장 통지를 생략할 수 있습니다. 단, 시정명령까지 생략되는 것은 아닙니다(법제처 해석).",l:"옥외광고물법 제10조의2"},
   {d:1,a:true, t:1,i:"ic_fine",q:"불법 현수막을 내건 사람에게는 과태료를 물릴 수 있다.",e:"철거로 끝내지 않고 게시자에게 과태료를 매겨야 다시 걸지 않습니다.",l:"옥외광고물법 제20조"},
-  {d:1,a:true, i:"pole",q:"가게 홍보 현수막은 원칙적으로 신고한 뒤 지정 게시대에 걸어야 한다.",e:"가로등·가로수에 아무렇게나 건 상업용 현수막은 불법 광고물입니다.",l:"옥외광고물법 · 현수막 지정 게시대"},
+  {d:1,a:true, i:"pole",q:"가로등·가로수에 신고 없이 내건 가게 홍보 현수막은 불법 광고물이다.",e:"현수막은 신고하고 정해진 방법(지정 게시대 등)으로만 걸 수 있습니다. 신고 없이 건 상업용 현수막은 정비 대상이고, 게시자에게 과태료(500만 원 이하)를 물릴 수 있습니다.",l:"옥외광고물법 제3조 · 제20조"},
   {d:1,a:true, i:"flyer",q:"길에 마구 뿌린 불법 전단도 과태료 대상이 될 수 있다.",e:"전단도 옥외광고물법이 다루는 광고물입니다.",l:"옥외광고물법 제20조"},
   {d:2,a:false,t:1,i:"sign",q:"내 가게 앞 보도라면 입간판을 세워 두어도 괜찮다.",e:"보도는 보행자를 위해 비워야 합니다. 입간판도 신속 철거 특례 대상입니다.",l:"옥외광고물법 제10조의2"},
-  {d:2,a:false,t:1,i:"bike",q:"길에 오래 방치된 자전거는 발견 즉시 폐기해도 된다.",e:"안내장을 붙이고, 기간이 지나면 옮겨 보관하고, 공고한 뒤에 처분합니다.",l:"자전거 이용 활성화에 관한 법률 제20조"},
+  {d:2,a:false,t:1,i:"bike",q:"길에 오래 방치된 자전거는 발견 즉시 폐기해도 된다.",e:"통행을 막는 방치 자전거는 옮겨 보관하고, 14일간 공고한 뒤에 매각 등으로 처분합니다. 현장에선 보통 처분 안내장부터 붙입니다.",l:"자전거 이용 활성화에 관한 법률 제20조 · 시행령"},
   {d:2,a:true, t:1,i:"ic_exec",q:"행정대집행은 보통 문서로 계고한 뒤 대집행 영장을 통지하고 실행한다.",e:"계고 → 영장 통지 → 실행. 절차를 건너뛰면 처분이 위법해질 수 있습니다.",l:"행정대집행법 제3조"},
   {d:2,a:false,i:"doc",q:"행정대집행에 든 비용은 행정청이 모두 부담한다.",e:"대집행 비용은 의무를 이행하지 않은 사람에게 징수합니다.",l:"행정대집행법 제2조 · 제5조 · 제6조"},
   {d:3,a:true, t:1,i:"bulky",q:"소파 같은 대형폐기물은 배출 신고를 하고 필증(스티커)을 붙여 내놓아야 한다.",e:"신고 없이 내놓으면 무단투기가 됩니다.",l:"폐기물관리법 · 시 조례"},
   {d:3,a:false,i:"bulky",q:"대형폐기물은 신고 없이 집 앞에 두기만 하면 알아서 수거해 간다.",e:"배출 신고를 해야 수거합니다. 신고 없이 두면 무단투기로 과태료 대상입니다.",l:"폐기물관리법 · 시 조례"},
-  {d:3,a:false,t:1,i:"protest",q:"1인 시위 현수막도 불법 광고물이니 담당자가 바로 철거하면 된다.",e:"1인 시위 물품은 함부로 손대면 안 됩니다. 철거했다가 재물손괴로 고소당해 벌금을 받은 사례가 있습니다.",l:"춘천시 사례 · 약식기소 벌금 50만 원"},
+  {d:3,a:false,t:1,i:"protest",q:"1인 시위 현수막도 불법 광고물이니 담당자가 바로 철거하면 된다.",e:"철거한 공무원들이 재물손괴로 고소돼 벌금 50만 원 약식명령을 받았습니다. 정식재판에서 무죄가 났지만 2년이 걸렸습니다. 바로 떼지 말고 근거를 확인하고 기록을 남깁니다.",l:"춘천 사례 · 2021 철거 → 2023 무죄(형법 제20조 정당행위)"},
   {d:4,a:true, t:1,i:"king",q:"도로에 물건을 쌓아 통행을 막으면 도로법 위반이 될 수 있다.",e:"도로에 장애물을 쌓는 행위는 금지됩니다. 시정명령을 따르지 않으면 대집행합니다.",l:"도로법 제75조"}
 ];
 const QSEEN={};   // 이번 접속에서 나온 횟수 — 같은 문제가 연달아 나오지 않게
