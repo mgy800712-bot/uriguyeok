@@ -2,6 +2,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>우리 구역</title>
+<!-- 카톡·문자로 주소를 보내면 뜨는 미리보기 카드 -->
+<meta name="description" content="계도 → 시정명령 → 대집행. 처인·기흥·수지구를 돌며 무단투기·불법 광고물을 정비하는 5일 근무 교육 게임">
+<meta property="og:type" content="website">
+<meta property="og:title" content="우리 구역 — 용인시 도시미관 교육 게임">
+<meta property="og:description" content="계도 → 시정명령 → 대집행. 처인·기흥·수지구를 돌며 무단투기·불법 광고물을 정비하는 5일 근무 교육 게임">
+<meta property="og:image" content="https://mgy800712-bot.github.io/uriguyeok/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://mgy800712-bot.github.io/uriguyeok/">
+<meta name="twitter:card" content="summary_large_image">
 <!-- 홈 화면에 추가하면 주소창 없이 앱처럼 열린다(GitHub Pages 배포용) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -226,6 +236,8 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
       <div style="flex:1;min-height:36px"></div>   <!-- 포스터 속 주인공이 보이는 자리 -->
       <div id="introBot">
         <button class="solid" id="startBtn" type="button" disabled>불러오는 중…</button>
+        <button class="ghost" id="inviteBtn" type="button">💬 카톡으로 게임 보내기</button>
+        <p id="inviteOut" class="stats" style="text-align:center;user-select:text;-webkit-user-select:text" hidden></p>
         <details class="how"><summary>게임 방법 · 등장 위반물</summary>
         <div class="legend" id="legend"></div>
         <ul class="howto">
@@ -2397,7 +2409,15 @@ function shareCard(noImg){
   if(im){ try{ c.toDataURL(); }catch(err){ return shareCard(true); } }        // 그림이 막히면 글자만
   return c;
 }
-function shareText(){ return "[우리 구역] "+SH.day+" · "+SH.gu+" "+(SH.ok?"클리어 "+SH.sec+"초":SH.head)+(SH.stars!==null?" "+"★★★".slice(0,SH.stars)+"☆☆☆".slice(0,3-SH.stars):"")+" · 처리 "+SH.kills+"건 — 용인시 도시미관 교육 게임"; }
+const GAME_URL="https://mgy800712-bot.github.io/uriguyeok/";   // 공개 주소(GitHub Pages)
+const INVITE="용인시 도시미관 교육 게임 「우리 구역」 — 휴대폰으로 바로 해 보세요";
+$("inviteBtn").addEventListener("click",async function(){
+  try{ if(navigator.share){ await navigator.share({title:"우리 구역",text:INVITE,url:GAME_URL}); return; } }
+  catch(err){ if(err&&err.name==="AbortError") return; }                   // 공유창을 닫은 건 그대로
+  let ok=false; try{ await navigator.clipboard.writeText(INVITE+"\n"+GAME_URL); ok=true; }catch(err){}
+  const o=$("inviteOut"); o.hidden=false; o.textContent=(ok?"링크를 복사했습니다 — 카톡 대화방에 붙여넣으세요\n":"아래 주소를 길게 눌러 복사하세요\n")+GAME_URL; o.style.whiteSpace="pre-line";
+});
+function shareText(){ return "[우리 구역] "+SH.day+" · "+SH.gu+" "+(SH.ok?"클리어 "+SH.sec+"초":SH.head)+(SH.stars!==null?" "+"★★★".slice(0,SH.stars)+"☆☆☆".slice(0,3-SH.stars):"")+" · 처리 "+SH.kills+"건 — 용인시 도시미관 교육 게임\n나도 도전 → "+GAME_URL; }
 $("shareBtn").addEventListener("click",async function(){
   const c=shareCard(), txt=shareText();
   try{
