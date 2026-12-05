@@ -218,7 +218,7 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
   <section class="board">
     <canvas id="cv"></canvas>
     <div id="kit"></div>
-    <div class="foot" id="foot">누른 채 끌어서 이동하세요</div>
+    <div class="foot" id="foot">아무 곳이나 눌러 조이스틱 — 끌어서 이동</div>
     <button class="dash ex" id="exb" type="button" hidden><img src="assets/ic_exec.webp" alt=""><b>행정대집행</b><i id="exCd"></i></button>
     <button class="dash" id="dash" type="button" hidden><span>🚨</span><b>긴급 출동</b><i id="dashCd"></i></button>
     <div class="stamp" id="stamp" hidden>구역 정비 완료<small id="stampSub"></small></div>
@@ -241,7 +241,7 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
         <details class="how"><summary>게임 방법 · 등장 위반물</summary>
         <div class="legend" id="legend"></div>
         <ul class="howto">
-          <li><b>누른 채 끌어서 이동</b>합니다. 정비는 <b>자동</b>입니다</li>
+          <li><b>아무 곳이나 누르면 조이스틱</b>이 나옵니다. 끌어서 이동, 정비는 <b>자동</b>입니다</li>
           <li>위반에 닿으면 <b>민원이 쌓입니다.</b> 100이면 시장실</li>
           <li>떨어지는 <b>서류</b>를 주우면 레벨업</li>
           <li><b>월~금 5일.</b> 화살표를 따라 <b>정비 거점</b>(월 1곳 → 금 3곳)을 깨끗하게 만들면 보스가 나오고, 잡으면 클리어</li>
@@ -984,7 +984,7 @@ function newGame(){
   $("clBar").hidden=!DAY; $("stamp").hidden=true; S.mis=null; S.misDone=0; S.misOk=0;
   E=[];G=[];B=[];FX=[];PT=[];POP=[];BINS=[];CCTVS=[];ORDERS=[];FINES=[];DUST=[]; buildWeighted();
   spawnAcc=0; seenProt=false; NFQ=[]; nfT=0; $("newfoe").hidden=true; shake=0; hitstop=0; flashScreen=0; hurtFx=0; bossIdx=0; tickedAt=-1;
-  hint("끌어서 이동하세요. 정비는 자동입니다",4);
+  hint("아무 곳이나 눌러 조이스틱 — 끌어서 이동. 정비는 자동",4);
   if(DAY) NFQ.push({img:"ic_week",kick:(DAYK+1)+"일차 · "+DAY.n,nm:DAY.t,ds:"화살표 따라 거점 "+DAY.hs.length+"곳 정비 → "+FOE[DAY.fin].nm+" 정리!"});
   if(DAYK<=0 && !TUT){                                       // 기능 설명은 첫날 한 번만
     TUT=1;
@@ -1011,11 +1011,19 @@ function showNew(k){
 }
 
 /* ── 입력 ── */
-function setAim(e){ const r=cv.getBoundingClientRect(); aim={x:e.clientX-r.left-VW/2, y:e.clientY-r.top-VH/2}; moving=true; }
-cv.addEventListener("pointerdown",function(e){ e.preventDefault(); cv.setPointerCapture(e.pointerId); setAim(e); });
-cv.addEventListener("pointermove",function(e){ if(moving) setAim(e); });
-function lift(){ moving=false; aim=null; }
-cv.addEventListener("pointerup",lift); cv.addEventListener("pointercancel",lift);
+/* 떠오르는 조이스틱 — 처음 누른 자리가 중심, 끄는 방향으로 걷는다(거리 무관 같은 속도). 두 번째 손가락은 무시 */
+let joy=null; const JOY_R=52;
+function cvPt(e){ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+cv.addEventListener("pointerdown",function(e){
+  e.preventDefault(); if(joy) return; cv.setPointerCapture(e.pointerId);
+  const p=cvPt(e); joy={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y}; aim={x:0,y:0}; moving=true;
+});
+cv.addEventListener("pointermove",function(e){
+  if(!joy||e.pointerId!==joy.id) return;
+  const p=cvPt(e); joy.x=p.x; joy.y=p.y; aim={x:p.x-joy.ox, y:p.y-joy.oy};
+});
+function lift(e){ if(joy&&e.pointerId!==joy.id) return; joy=null; moving=false; aim=null; }
+cv.addEventListener("pointerup",lift); cv.addEventListener("pointercancel",lift); cv.addEventListener("lostpointercapture",lift);
 function dash(){
   if(!running||!S||S.dashCd>0||S.cleared) return;
   S.dashT2=0.2; S.dashCd=5; S.graceT=Math.max(S.graceT,0.5);
@@ -2277,6 +2285,15 @@ function draw(){
     ctx.fillStyle=gr; ctx.fillRect(0,0,VW,VH);
   }
   if(flashScreen>0){ ctx.fillStyle="rgba(255,255,255,"+(0.28*flashScreen)+")"; ctx.fillRect(0,0,VW,VH); }
+  if(joy){
+    const jx=joy.x-joy.ox, jy=joy.y-joy.oy, L=Math.hypot(jx,jy), k=L>JOY_R?JOY_R/L:1;
+    ctx.save(); ctx.lineWidth=3;
+    ctx.fillStyle="rgba(17,21,15,.3)"; ctx.strokeStyle="rgba(255,255,255,.6)";
+    ctx.beginPath(); ctx.arc(joy.ox,joy.oy,JOY_R,0,7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle="rgba(255,216,74,.9)"; ctx.strokeStyle="rgba(43,29,18,.85)";
+    ctx.beginPath(); ctx.arc(joy.ox+jx*k,joy.oy+jy*k,22,0,7); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /* ── 아이콘 ── */
