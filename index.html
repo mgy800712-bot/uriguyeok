@@ -89,7 +89,7 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
 .opt s{display:block;text-decoration:none;font-size:.72rem;color:var(--vest);margin-top:1px;font-weight:600}
 .opt u{display:block;text-decoration:none;font-size:.72rem;color:var(--ink2);margin-top:4px}
 
-#introInner,#introBot,#overInner{background:rgba(17,21,15,.84);border-radius:9px;padding:13px;display:flex;
+#introInner,#introBot,#overInner,#quizInner{background:rgba(17,21,15,.84);border-radius:9px;padding:13px;display:flex;
   flex-direction:column;gap:9px;flex:1;min-height:0}
 #introInner,#introBot{flex:none;background:rgba(17,21,15,.8)}
 .ttl{position:relative;width:min(320px,86%);aspect-ratio:3/1;margin:2px auto 0;background:center/contain no-repeat;
@@ -111,6 +111,16 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
 .howto b{color:var(--ink)}
 .stats{font-size:.78rem;color:var(--ink2)}
 .stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+#quizInner{justify-content:center;text-align:center}
+#qImg{display:block;height:110px;width:auto;max-width:70%;margin:0 auto;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+#qQ{font-size:1.18rem;word-break:keep-all}
+#qA{text-align:left}
+.ox{display:flex;gap:12px}
+.oxb{flex:1;height:112px;border-radius:14px;border:2px solid var(--line);background:rgba(255,255,255,.05);font-size:3.4rem;font-weight:900;line-height:1}
+#qO{color:#4aa3ff} #qX{color:#ff6b5a}
+.oxb.right{border-color:#5fd068;background:rgba(95,208,104,.2)}
+.oxb.wrong{border-color:#e06b58;background:rgba(224,107,88,.2)}
+.oxb:disabled:not(.right):not(.wrong){opacity:.3}
 .lesson{border-left:3px solid var(--vest);padding:2px 0 2px 10px;font-size:.76rem;line-height:1.55;color:var(--ink)}
 .lesson em{font-style:normal;color:var(--ink2);display:block;font-size:.7rem;margin-top:3px}
 .newfoe{position:absolute;top:82px;left:50%;transform:translateX(-50%);z-index:4;display:flex;gap:9px;align-items:center;
@@ -275,6 +285,18 @@ canvas{display:block;border-radius:0;background:#1a2016;touch-action:none;max-wi
       <div class="kick" id="lvK">LEVEL 2</div>
       <h2>실적이 쌓여 결재가 났습니다. 어떤 수단을 쓸까요?</h2>
       <div class="pick" id="opts"></div>
+    </div>
+
+    <div class="panel" id="quiz" hidden>
+      <div id="quizInner">
+        <p class="stats" id="qHead"></p>
+        <div class="kick" id="qK"></div>
+        <img id="qImg" alt="">
+        <h2 id="qQ"></h2>
+        <div class="ox"><button class="oxb" id="qO" type="button" aria-label="맞다">O</button><button class="oxb" id="qX" type="button" aria-label="아니다">X</button></div>
+        <div class="lesson" id="qA" hidden></div>
+        <button class="solid" id="qNext" type="button" hidden></button>
+      </div>
     </div>
 
     <div class="panel" id="over" hidden>
@@ -2382,7 +2404,7 @@ function finish(survived,how){
     const after=starSum(w), ra=rankOf(after);
     st="<div class='stars'>"+"★★★".slice(0,n)+"☆☆☆".slice(0,3-n)+"</div>"
       +"<div class='pay'>💰 예산 +"+pay+"<b>"+(survived?"클리어 60 · 별 "+(n*20)+(first?" · 첫 클리어 40":"")+(goalOk?" · 교육 목표 40":""):"야근 수당 25 — 장비를 강화하고 다시 도전!")+"</b>"
-      +"<span class='stats'>보유 예산 💰"+w.b+" · 근무표에서 장비 보급</span></div>"
+      +"<span class='stats' id='budNow'>보유 예산 💰"+w.b+" · 근무표에서 장비 보급</span></div>"
       +(survived?"<p class='stats' style='text-align:center'>"+(SH.newBest?"🏅 <b>최고 기록 갱신!</b> ":"")+"정비 시간 <b>"+SH.sec+"초</b> · 이 요일 최고 <b>"+SH.best+"초</b></p>":"")
       +"<p class='stats' style='text-align:center'>"+(got[0]?"✅":"❌")+" 정비 완료 · "+(got[1]?"✅":"❌")+" 시간 25% 남김 · "+(got[2]?"✅":"❌")+" 민원 절반 아래</p>"
       +"<div class='lesson'>"
@@ -2400,8 +2422,73 @@ function finish(survived,how){
   }
   $("oStar").innerHTML=st;
   $("againBtn").textContent=nextDay!==null?STAGES[nextDay].n+" 출근 →":survived?"다시 하기":"다시 도전";
-  $("over").hidden=false; $("againBtn").focus();
+  quizStart();
 }
+
+/* ── 퇴근 전 OX 퀴즈 — 판이 끝날 때마다 3문제. 그날 주제(d=요일) 우선, 지난 요일 문제로 복습, 덜 나온 문제부터.
+   근거는 위 LAW·결과 화면 교육 포인트와 같은 내용만 쓴다. 정답 1개당 예산 +10(주간 근무) ── */
+const OXQ=[
+  {d:0,a:false,i:"butts",q:"담배꽁초 한 개쯤은 길에 버려도 과태료 대상이 아니다.",e:"꽁초·휴지 같은 소량 투기도 과태료 대상입니다.",l:"폐기물관리법 제8조 · 과태료 5만 원"},
+  {d:0,a:true, i:"bag",q:"쓰레기를 봉투에 담아 길에 버리면, 꽁초를 버릴 때보다 과태료가 크다.",e:"봉투째 버리면 20만 원, 꽁초·휴지는 5만 원입니다.",l:"폐기물관리법 시행령 과태료 부과기준"},
+  {d:0,a:false,i:"pile",q:"상습 투기 장소는 단속만 강화하면 투기가 사라진다.",e:"단속만으로는 다시 쌓입니다. 수거함 설치 같은 환경 개선을 함께 해야 끊깁니다.",l:"월요일 교육 목표 — 버릴 곳을 만든다"},
+  {d:0,a:false,i:"cctv",q:"CCTV에 얼굴이 찍히면 담당 공무원이 바로 신원을 조회해 과태료를 매길 수 있다.",e:"수사가 아니면 영상 속 인물을 조회할 근거가 없습니다. CCTV만 늘려서는 투기자를 특정하기 어렵습니다.",l:"과태료는 위반자 특정이 먼저"},
+  {d:0,a:true, i:"notice",q:"작은 무질서를 방치하면 더 큰 무질서로 번진다는 이론을 '깨진 유리창 이론'이라고 한다.",e:"쓰레기 한 봉지를 그대로 두면 그 자리에 투기가 몰립니다. 초기에 치우는 이유입니다.",l:"깨진 유리창 이론(윌슨·켈링, 1982)"},
+  {d:1,a:false,i:"banner",q:"불법 현수막도 일반 행정대집행처럼 계고와 영장 통지를 반드시 거쳐야 철거할 수 있다.",e:"현수막 같은 광고물은 계고·영장 통지를 생략할 수 있는 특례가 있습니다.",l:"옥외광고물법 제10조의2"},
+  {d:1,a:true, i:"ic_fine",q:"불법 현수막을 내건 사람에게는 과태료를 물릴 수 있다.",e:"철거로 끝내지 않고 게시자에게 과태료를 매겨야 다시 걸지 않습니다.",l:"옥외광고물법 제20조"},
+  {d:1,a:true, i:"pole",q:"가게 홍보 현수막은 원칙적으로 신고한 뒤 지정 게시대에 걸어야 한다.",e:"가로등·가로수에 아무렇게나 건 상업용 현수막은 불법 광고물입니다.",l:"옥외광고물법 · 현수막 지정 게시대"},
+  {d:1,a:true, i:"flyer",q:"길에 마구 뿌린 불법 전단도 과태료 대상이 될 수 있다.",e:"전단도 옥외광고물법이 다루는 광고물입니다.",l:"옥외광고물법 제20조"},
+  {d:2,a:false,i:"sign",q:"내 가게 앞 보도라면 입간판을 세워 두어도 괜찮다.",e:"보도는 보행자를 위해 비워야 합니다. 입간판도 신속 철거 특례 대상입니다.",l:"옥외광고물법 제10조의2"},
+  {d:2,a:false,i:"bike",q:"길에 오래 방치된 자전거는 발견 즉시 폐기해도 된다.",e:"안내장을 붙이고, 기간이 지나면 옮겨 보관하고, 공고한 뒤에 처분합니다.",l:"자전거 이용 활성화에 관한 법률 제20조"},
+  {d:2,a:true, i:"ic_exec",q:"행정대집행은 보통 문서로 계고한 뒤 대집행 영장을 통지하고 실행한다.",e:"계고 → 영장 통지 → 실행. 절차를 건너뛰면 처분이 위법해질 수 있습니다.",l:"행정대집행법 제3조"},
+  {d:2,a:false,i:"doc",q:"행정대집행에 든 비용은 행정청이 모두 부담한다.",e:"대집행 비용은 의무를 이행하지 않은 사람에게 징수합니다.",l:"행정대집행법 제2조 · 제5조 · 제6조"},
+  {d:3,a:true, i:"bulky",q:"소파 같은 대형폐기물은 배출 신고를 하고 필증(스티커)을 붙여 내놓아야 한다.",e:"신고 없이 내놓으면 무단투기가 됩니다.",l:"폐기물관리법 · 시 조례"},
+  {d:3,a:false,i:"bulky",q:"대형폐기물은 신고 없이 집 앞에 두기만 하면 알아서 수거해 간다.",e:"배출 신고를 해야 수거합니다. 신고 없이 두면 무단투기로 과태료 대상입니다.",l:"폐기물관리법 · 시 조례"},
+  {d:3,a:false,i:"protest",q:"1인 시위 현수막도 불법 광고물이니 담당자가 바로 철거하면 된다.",e:"1인 시위 물품은 함부로 손대면 안 됩니다. 철거했다가 재물손괴로 고소당해 벌금을 받은 사례가 있습니다.",l:"춘천시 사례 · 약식기소 벌금 50만 원"},
+  {d:4,a:true, i:"king",q:"도로에 물건을 쌓아 통행을 막으면 도로법 위반이 될 수 있다.",e:"도로에 장애물을 쌓는 행위는 금지됩니다. 시정명령을 따르지 않으면 대집행합니다.",l:"도로법 제75조"}
+];
+const QSEEN={};   // 이번 접속에서 나온 횟수 — 같은 문제가 연달아 나오지 않게
+let QZ=null;
+function quizPick(){
+  const di=DAY?DAY.day:4;
+  return OXQ.filter(function(q){ return q.d<=di; })
+    .map(function(q){ return {q:q, k:(QSEEN[q.q]||0)*2+(q.d===di?0:1)+Math.random()*0.9}; })
+    .sort(function(a,b){ return a.k-b.k; }).slice(0,3).map(function(o){ return o.q; });
+}
+function quizStart(){
+  QZ={list:quizPick(), i:0, ok:0};
+  $("qHead").textContent=$("oK").textContent+" — "+$("oT").textContent;
+  $("quiz").hidden=false; quizShow();
+}
+function quizShow(){
+  const q=QZ.list[QZ.i];
+  $("qK").textContent="📝 퇴근 전 OX 퀴즈 · "+(QZ.i+1)+" / "+QZ.list.length;
+  const im=IMG[q.i]; $("qImg").hidden=!im; if(im) $("qImg").src=im.src;
+  $("qQ").textContent=q.q; $("qA").hidden=true; $("qNext").hidden=true;
+  $("qO").className=$("qX").className="oxb"; $("qO").disabled=$("qX").disabled=false;
+}
+function quizAns(v){
+  const q=QZ.list[QZ.i], ok=v===q.a;
+  if(ok){ QZ.ok++; SFX.chime(); } else tone({f:200,to:140,d:0.28,v:0.14,type:"square"});
+  QSEEN[q.q]=(QSEEN[q.q]||0)+1;
+  $("qO").disabled=$("qX").disabled=true;
+  $(q.a?"qO":"qX").className="oxb right"; if(!ok) $(v?"qO":"qX").className="oxb wrong";
+  $("qA").innerHTML="<strong>"+(ok?"⭕ 정답!":"❌ 아쉬워요 — 정답은 "+(q.a?"O":"X"))+"</strong><em>"+esc(q.e)+"</em><em>근거 · "+esc(q.l)+"</em>";
+  $("qA").hidden=false;
+  $("qNext").textContent=QZ.i<QZ.list.length-1?"다음 문제 →":"결과 보기 →"; $("qNext").hidden=false;
+}
+$("qO").addEventListener("click",function(){ quizAns(true); });
+$("qX").addEventListener("click",function(){ quizAns(false); });
+$("qNext").addEventListener("click",function(){
+  if(++QZ.i<QZ.list.length) return quizShow();
+  const bonus=QZ.ok*10;
+  let line="📝 OX 퀴즈 <b>"+QZ.ok+" / "+QZ.list.length+"</b> 정답";
+  if(DAY&&bonus){
+    const w=weekLoad(); w.b+=bonus; weekSave(w); line+=" · 예산 +"+bonus;
+    if($("budNow")) $("budNow").textContent="보유 예산 💰"+w.b+" · 근무표에서 장비 보급";
+  }
+  $("oStar").insertAdjacentHTML("beforeend","<p class='stats' style='text-align:center'>"+line+"</p>");
+  $("quiz").hidden=true; $("over").hidden=false; $("againBtn").focus();
+});
 
 /* 기록 카드 — 결과를 이미지 한 장으로(단톡방 공유용). 서버 없이 이 기기에서 그린다 */
 let SH={};
