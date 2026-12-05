@@ -1,0 +1,2429 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>우리 구역</title>
+<!-- 홈 화면에 추가하면 주소창 없이 앱처럼 열린다(GitHub Pages 배포용) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="우리 구역">
+<meta name="theme-color" content="#11150f">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 레이아웃: 상단 HUD / 전체를 채우는 캔버스 / 레벨업·결과는 겹치는 패널 */
+:root{
+  --bg:#11150f; --panel:#1b2117; --panel2:#232b1e;
+  --ink:#edf2e6; --ink2:#95a088; --line:#333d2b;
+  --vest:#f08c2e; --xp:#64b5f6; --dmg:#e06b58; --warn:#e0b84a; --prot:#b07fd4;
+  --font:'IBM Plex Sans KR',system-ui,-apple-system,'Malgun Gothic',sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-top:max(4px,env(safe-area-inset-top,0px));padding-bottom:max(4px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;overflow:hidden;
+  -webkit-user-select:none;user-select:none;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{display:flex;flex-direction:column;gap:4px;height:100%;max-width:520px;width:100%;margin:0 auto;min-width:0}
+
+.row1{display:flex;align-items:center;gap:9px;font-size:.72rem;color:var(--ink2)}
+.clock{font-size:1.02rem;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;flex:none}
+.clock.urgent{color:var(--dmg)}
+.row1 .sp{flex:1}
+.lv{font-weight:700;color:var(--xp)}
+.hearts{color:var(--prot);font-weight:700;letter-spacing:1px}
+#mute{background:none;border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:.7rem;color:var(--ink2);line-height:1.5}
+.g{height:7px;background:var(--panel2);border-radius:999px;overflow:hidden}
+.g i{display:block;height:100%;width:0;background:var(--dmg);transition:width .12s}
+.g.xp{height:4px}
+.g.xp i{background:var(--xp)}
+.glab{display:flex;justify-content:space-between;font-size:.62rem;color:var(--ink2)}
+/* 플레이 화면을 넓게 — 민원·실적은 막대 안에 글자, 장비 목록·안내 문구는 화면 위에 얹는다 */
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.g.hp,.g.xp{height:14px;position:relative}
+.g.hp>span,.g.xp>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap}
+#kit{position:absolute;left:6px;top:6px;z-index:2;max-width:58%;display:flex;gap:3px;flex-wrap:wrap;pointer-events:none;opacity:.88}
+#kit span{font-size:.56rem;background:rgba(17,21,15,.78);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--ink2)}
+#kit b{color:var(--ink);font-weight:600}
+
+.board{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+canvas{display:block;border-radius:10px;background:#1a2016;touch-action:none;max-width:100%;max-height:100%}
+
+.panel{position:absolute;inset:0;background:rgba(17,21,15,.96);border-radius:10px;
+  padding:16px 15px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;z-index:5;
+  background-size:cover;background-position:center}
+.panel h2{font-size:1.08rem;margin:0;line-height:1.4;font-weight:700;text-wrap:balance}
+.panel p{margin:0;font-size:.81rem;line-height:1.6;color:var(--ink2)}
+.kick{font-size:.65rem;font-weight:700;letter-spacing:.12em;color:var(--xp)}
+.kick.bad{color:var(--dmg)}
+.solid{margin-top:auto;padding:13px;border-radius:10px;border:none;background:var(--vest);color:#1a1005;
+  font-size:.9rem;font-weight:700}
+.solid:disabled{opacity:.45}
+.pick{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:11px;align-items:flex-start;width:100%;text-align:left;background:var(--panel);
+  border:1px solid var(--line);border-radius:10px;padding:11px 12px;line-height:1.45}
+.opt.evo{border:2px solid #f2c45a;background:linear-gradient(135deg,#3a2f12,#1b2117);box-shadow:0 0 14px rgba(242,196,90,.45)}
+.opt:hover,.opt:focus{border-color:var(--vest);outline:none}
+.opt img,.opt svg{flex:none;width:34px;height:34px;object-fit:contain;margin-top:1px}
+.opt div{min-width:0}
+.opt b{display:block;font-size:.9rem;font-weight:700}
+.opt s{display:block;text-decoration:none;font-size:.72rem;color:var(--vest);margin-top:1px;font-weight:600}
+.opt u{display:block;text-decoration:none;font-size:.72rem;color:var(--ink2);margin-top:4px}
+
+#introInner,#introBot,#overInner{background:rgba(17,21,15,.84);border-radius:9px;padding:13px;display:flex;
+  flex-direction:column;gap:9px;flex:1;min-height:0}
+#introInner,#introBot{flex:none;background:rgba(17,21,15,.8)}
+.ttl{position:relative;width:min(320px,86%);aspect-ratio:3/1;margin:2px auto 0;background:center/contain no-repeat;
+  display:flex;align-items:center;justify-content:center;padding-bottom:5%}
+.ttl span{font-size:clamp(1.9rem,9.5vw,2.6rem);font-weight:700;color:#fff;letter-spacing:.06em;
+  text-shadow:0 3px 0 #0b3b22,0 0 2px #0b3b22,2px 2px 0 #0b3b22,-2px 2px 0 #0b3b22}
+.sub{text-align:center;font-size:.74rem;font-weight:700;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000}
+.how summary{cursor:pointer;font-size:.74rem;color:var(--ink2);text-align:center;list-style:none}
+.how summary::before{content:"▸ "}.how[open] summary::before{content:"▾ "}
+.how[open]{display:flex;flex-direction:column;gap:9px}
+#endImg{display:block;width:100%;border-radius:8px;max-height:110px;object-fit:cover;object-position:center 20%}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
+.legend div{display:flex;gap:7px;align-items:center;font-size:.71rem;color:var(--ink2);line-height:1.25}
+.legend img{width:28px;height:28px;object-fit:contain;flex:none}
+.legend b{color:var(--ink);font-weight:600;display:block;font-size:.74rem}
+.howto{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;font-size:.78rem;line-height:1.45;color:var(--ink2)}
+.howto li{padding-left:14px;position:relative}
+.howto li::before{content:"·";position:absolute;left:3px;color:var(--vest)}
+.howto b{color:var(--ink)}
+.stats{font-size:.78rem;color:var(--ink2)}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.lesson{border-left:3px solid var(--vest);padding:2px 0 2px 10px;font-size:.76rem;line-height:1.55;color:var(--ink)}
+.lesson em{font-style:normal;color:var(--ink2);display:block;font-size:.7rem;margin-top:3px}
+.newfoe{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:4;display:flex;gap:9px;align-items:center;
+  background:rgba(17,21,15,.9);border:1px solid var(--line);border-radius:11px;padding:7px 14px 7px 8px;max-width:92%;pointer-events:none}
+.newfoe img{width:36px;height:36px;object-fit:contain;flex:none}
+.newfoe div{min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.nfk{font-size:.6rem;font-weight:700;letter-spacing:.1em;color:var(--xp)}
+.nfk.bad{color:var(--dmg)}
+.nfk.gold{color:#f2c45a}
+.newfoe b{font-size:.9rem}
+#nfDesc{font-size:.7rem;color:var(--ink2)}
+.tg{font-size:.68rem;font-weight:700}.tg.ok{color:#7fd17f}.tg.bad{color:var(--dmg)}
+.applied{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;
+  display:flex;gap:12px;align-items:center;background:rgba(17,21,15,.92);border:2px solid var(--vest);border-radius:14px;
+  padding:10px 18px 10px 12px;max-width:92%;box-shadow:0 0 24px rgba(240,140,46,.45)}
+.applied svg,.applied img{width:44px;height:44px;object-fit:contain;flex:none}
+.applied div{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+.applied i{font-style:normal;font-size:.62rem;font-weight:700;letter-spacing:.12em;color:var(--vest)}
+.applied b{font-size:1.05rem}
+.applied div span{font-size:.78rem;color:#f2c45a;font-weight:600}
+.applied.go{animation:apIn 1.9s ease forwards}
+@keyframes apIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
+.g.glow{box-shadow:0 0 0 2px #7fd17f}
+.gu{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gu button{background:var(--panel);border:2px solid var(--line);border-radius:11px;padding:0 0 6px;text-align:center;line-height:1.3;min-width:0;overflow:hidden;opacity:.72;transition:transform .15s,opacity .15s}
+.gu img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;margin-bottom:4px}
+.gu button b{display:block;font-size:.95rem}
+.gu button span{display:block;font-size:.58rem;color:var(--ink2);padding:0 3px}
+.gu button.on{border-color:var(--vest);box-shadow:0 0 12px rgba(240,140,46,.6);background:var(--panel2);opacity:1;transform:translateY(-3px)}
+#guTip{text-align:center;font-size:.72rem;color:var(--warn)}
+#guNow{color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#dayTip{text-align:center;font-size:.72rem;color:var(--ink)}
+#rankLine{text-align:center;font-size:.72rem;color:var(--ink2)}
+#rankLine b{color:#f2c45a}
+.stars{font-size:1.5rem;letter-spacing:4px;color:#f2c45a;text-align:center;line-height:1}
+.promo{border:2px solid #f2c45a;border-radius:10px;padding:8px 10px;text-align:center;background:rgba(242,196,90,.1)}
+.promo b{display:block;font-size:1.05rem;color:#f2c45a}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink2);font-size:.82rem}
+.g.cl{height:15px;position:relative;background:#1d2a1a}
+.g.cl i{background:linear-gradient(90deg,#4fae7a,#9be86a)}
+.g.cl span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
+.g.cl.full i{background:linear-gradient(90deg,#f2c45a,#ffe9a0)}
+.stamp{position:absolute;left:50%;top:40%;z-index:6;pointer-events:none;transform:translate(-50%,-50%) rotate(-12deg);
+  border:6px double #2f9e5b;color:#2f9e5b;background:rgba(255,255,255,.88);border-radius:12px;padding:10px 18px;text-align:center;
+  font-size:1.9rem;font-weight:700;letter-spacing:.06em;line-height:1.15;white-space:nowrap}
+.stamp small{display:block;font-size:.8rem;letter-spacing:0;color:#1d6b3e}
+.stamp.go{animation:stampIn .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stampIn{0%{opacity:0;transform:translate(-50%,-50%) rotate(-12deg) scale(3)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}}
+#mapInner{background:rgba(17,21,15,.88);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:9px;margin:auto 0}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;align-items:center}
+.grid .gh{text-align:center;font-size:.8rem}
+.grid .gl{font-size:.62rem;color:var(--ink2);white-space:nowrap;padding-right:2px}
+.grid button{background:var(--panel);border:2px solid var(--line);border-radius:9px;padding:7px 0;min-width:0;line-height:1.15;font-size:.8rem}
+.grid button b{display:block;font-size:1rem}
+.grid button span{display:block;font-size:.56rem;color:#f2c45a;letter-spacing:-1px}
+.grid button i{display:block;font-style:normal;font-size:.55rem;color:var(--dmg);font-weight:700}
+.grid button.done{border-color:#3d6b45}
+.grid button.on{border-color:var(--vest);box-shadow:0 0 10px rgba(240,140,46,.55);background:var(--panel2)}
+.grid button:disabled{opacity:.35}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.upg{display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+.upg b{font-size:.8rem}.upg small{color:var(--ink2);font-weight:400}
+.upg span{grid-column:1;font-size:.66rem;color:var(--ink2)}
+.upg em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:700;color:#f2c45a;font-size:.8rem}
+.upg:disabled{opacity:.45}
+#shop{display:flex;flex-direction:column;gap:5px}
+.promo img{display:block;width:46px;height:46px;object-fit:contain;margin:0 auto 2px}
+.cert{aspect-ratio:900/560;background:center/100% 100% no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#1d4a2e;text-align:center;padding:6% 14%;border-radius:6px}
+.cert b{font-size:1.2rem;letter-spacing:.08em}.cert span{font-size:.72rem}.cert i{font-style:normal;font-size:.62rem;color:#5c6b4e}
+.pay{border:2px solid #4fae7a;border-radius:10px;padding:8px 10px;text-align:center;background:rgba(79,174,122,.1)}
+.pay b{display:block;font-size:1.05rem;color:#9be89b}
+.dash{position:absolute;right:12px;bottom:14px;z-index:3;width:76px;height:76px;border-radius:50%;border:3px solid #fff;
+  background:radial-gradient(circle at 35% 30%,#ff8a74,#c0392b);color:#fff;font-weight:700;font-size:.62rem;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.55);touch-action:none;overflow:hidden;padding:0}
+.dash span{font-size:1.35rem;line-height:1}.dash b{position:relative;z-index:1}
+.dash i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(0,0,0,.6) calc(var(--p,0)*1turn),transparent 0);pointer-events:none}
+.dash.ex{bottom:100px;right:18px;width:64px;height:64px;background:radial-gradient(circle at 35% 30%,#ffe27a,#b07a0c);font-size:.56rem}
+.dash.ex img{width:36px;height:auto;position:relative;z-index:1;margin-top:-2px}
+.dash.ex.ready{border-color:#ffd84a;box-shadow:0 0 0 4px rgba(255,216,74,.55),0 0 18px #ffd84a;animation:exPulse .7s ease-in-out infinite alternate}
+@keyframes exPulse{to{transform:scale(1.1)}}
+#shareOut img{width:100%;border-radius:10px;margin-top:8px;display:block}
+.foot{position:absolute;left:6px;right:96px;bottom:6px;z-index:4;font-size:.66rem;color:var(--warn);font-weight:600;pointer-events:none;
+  background:rgba(17,21,15,.8);border-radius:6px;padding:3px 7px;line-height:1.35}
+.foot:empty{display:none}
+</style>
+
+<main id="app">
+  <div class="row1">
+    <span class="clock" id="clock">8:00</span>
+    <span class="lv" id="lv">Lv 1</span>
+    <span id="guNow"></span>
+    <span class="sp"></span>
+    <span id="kills">0건</span>
+    <span class="hearts" id="hearts">●●●</span>
+    <button id="mute" type="button">♪ 켬</button>
+  </div>
+  <div class="bars">
+    <div class="g hp"><i id="hp"></i><span>민원 적체 <span id="hpTxt">0 / 100</span></span></div>
+    <div class="g xp"><i id="xp"></i><span>실적 <span id="xpTxt">0 / 4</span> → 결재</span></div>
+  </div>
+  <div class="g cl" id="clBar" hidden><i id="clean"></i><span id="clTxt"></span></div>
+
+  <section class="board">
+    <canvas id="cv"></canvas>
+    <div id="kit"></div>
+    <div class="foot" id="foot">누른 채 끌어서 이동하세요</div>
+    <button class="dash ex" id="exb" type="button" hidden><img src="assets/ic_exec.webp" alt=""><b>행정대집행</b><i id="exCd"></i></button>
+    <button class="dash" id="dash" type="button" hidden><span>🚨</span><b>긴급 출동</b><i id="dashCd"></i></button>
+    <div class="stamp" id="stamp" hidden>구역 정비 완료<small id="stampSub"></small></div>
+    <div class="applied" id="applied" hidden><span id="apIc"></span><div><i>적용</i><b id="apName"></b><span id="apEff"></span></div></div>
+    <div class="newfoe" id="newfoe" hidden><img id="nfImg" alt=""><div><span class="nfk" id="nfK">새 위반</span><b id="nfName"></b><span id="nfDesc"></span></div></div>
+
+    <div class="panel" id="intro">
+      <div class="ttl" id="ttl"><span>우리 구역</span></div>
+      <div class="sub">용인시 도시미관 담당 · 금요일 18시까지</div>
+      <div id="introInner">
+        <div class="kick" style="text-align:center">담당 구역을 고르세요</div>
+        <div class="gu" id="guPick"></div>
+        <p id="guTip"></p>
+      </div>
+      <div style="flex:1;min-height:36px"></div>   <!-- 포스터 속 주인공이 보이는 자리 -->
+      <div id="introBot">
+        <button class="solid" id="startBtn" type="button" disabled>불러오는 중…</button>
+        <details class="how"><summary>게임 방법 · 등장 위반물</summary>
+        <div class="legend" id="legend"></div>
+        <ul class="howto">
+          <li><b>누른 채 끌어서 이동</b>합니다. 정비는 <b>자동</b>입니다</li>
+          <li>위반에 닿으면 <b>민원이 쌓입니다.</b> 100이면 시장실</li>
+          <li>떨어지는 <b>서류</b>를 주우면 레벨업</li>
+          <li><b>월~금 5일.</b> 화살표를 따라 <b>정비 거점</b>(월 1곳 → 금 3곳)을 깨끗하게 만들면 보스가 나오고, 잡으면 클리어</li>
+          <li>오른쪽 아래 <b>🚨 긴급 출동</b>: 돌진하며 주변을 한 번에 정비 (스페이스키)</li>
+          <li>클리어하면 <b>예산</b>을 받아 <b>장비 보급</b>으로 영구 강화. 실패해도 야근 수당이 조금 나온다</li>
+          <li>별을 모으면 <b>승진</b> — 직급이 오를수록 출근이 유리해집니다</li>
+        </ul>
+        <p id="best" class="stats" style="text-align:center"></p>
+        </details>
+      </div>
+    </div>
+
+    <div class="panel" id="map" hidden>
+      <div id="mapInner">
+        <div class="kick" style="text-align:center">주간 근무표 · 월~금</div>
+        <p id="rankLine"></p>
+        <p id="p27Line" class="stats" style="text-align:center"></p>
+        <div class="grid" id="grid"></div>
+        <p id="dayTip"></p>
+        <button class="solid" id="goBtn" type="button">출근</button>
+        <div class="row2">
+          <button class="ghost" id="shopBtn" type="button">🛠 장비 보급 · 💰<b id="budget">0</b></button>
+          <button class="ghost" id="freeBtn" type="button">자유 근무 8분</button>
+        </div>
+        <div id="shop" hidden></div>
+        <button class="ghost" id="homeBtn" type="button">처음 화면</button>
+      </div>
+    </div>
+
+    <div class="panel" id="lvup" hidden>
+      <div class="kick" id="lvK">LEVEL 2</div>
+      <h2>실적이 쌓여 결재가 났습니다. 어떤 수단을 쓸까요?</h2>
+      <div class="pick" id="opts"></div>
+    </div>
+
+    <div class="panel" id="over" hidden>
+      <div id="overInner">
+        <img id="endImg" alt="">
+        <div class="kick bad" id="oK">실패</div>
+        <h2 id="oT"></h2>
+        <div id="oStar"></div>
+        <button class="solid" id="againBtn" type="button">다시 출근</button>
+        <button class="ghost" id="weekBtn" type="button">근무표 · 장비 보급</button>
+        <button class="ghost" id="shareBtn" type="button">📤 내 기록 공유하기</button>
+        <div id="shareOut"></div>
+        <details class="how"><summary>자세한 리포트 · 처리 근거 · 교육 포인트</summary>
+        <p id="oL"></p>
+        <p class="stats" id="oS"></p>
+        <p class="stats" id="oD"></p>
+        <div class="lesson" id="oR"></div>
+        <div class="lesson" id="oE1"></div>
+        <div class="lesson" id="oE2"></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ──────────────────────────────────────────────────────────────
+   행정수단 — 레벨업 선택지. 여기만 고치면 교육 내용이 바뀝니다.
+   ────────────────────────────────────────────────────────────── */
+const UPS=[
+ {id:"gye", n:"계도장", ic:"notice", max:6,
+  e:function(l){ return "날리는 계도장 "+(l+2)+"장"; },
+  w:"먼저 알리고 고치게 한다. 대부분은 몰라서 어긴다.",
+  up:function(S){ S.w.gye++; }},
+ {id:"rad", n:"현장 상주", ic:"ic_rad", max:6,
+  e:function(){ return "정비 반경 +18%"; },
+  w:"담당자가 현장에 있는 것만으로 위반이 줄어든다.",
+  up:function(S){ S.w.auraR*=1.18; }},
+ {id:"fine", n:"과태료 부과", ic:"ic_fine", max:4,
+  e:function(){ return "위력 +45% · 경고판 설치(주변 자동 부과) · 민원 피해 +9%"; },
+  w:"반복 위반자는 이것으로만 끊긴다. 다만 민원이 따라온다.",
+  up:function(S){ S.w.dmg*=1.45; S.hurtMul*=1.09; near(FINES,{t:1}); }},
+ {id:"order", n:"시정명령", ic:"ic_order", max:3,
+  e:function(){ return "큰 위반물·보스 피해 +35% · 게시판 설치(명령서 자동 발송)"; },
+  w:"기한을 주고 스스로 치우게 한다. 이 명령이 있어야 강제 철거(대집행)를 할 수 있다.",
+  up:function(S){ S.bigMul*=1.35; near(ORDERS,{t:1}); }},
+ {id:"exec", n:"행정대집행", ic:"ic_exec", max:2,
+  e:function(l){ return l?"충전 30초 → 22초":"버튼으로 화면 안 위반물 일괄 철거 · 30초 충전 · 시정명령이 있으면 위력 +30%"; },
+  w:"명령을 따르지 않으면 시가 직접 치우고 비용을 청구한다. 단, 시정명령이 먼저다.",
+  up:function(S){ S.execEvery=S.execEvery?22:30; S.execT=0.5; }},
+ {id:"bomb", n:"진화 · 고지서 폭탄", ic:"ic_fine", max:1, evo:1,
+  req:function(){ return (S.taken.gye||0)>=2 && (S.taken.fine||0)>=1; },
+  e:function(){ return "계도장이 맞으면 터져 주변까지 과태료 부과"; },
+  w:"계도로 알리고, 안 되면 과태료. 둘을 함께 써야 반복 위반이 끊긴다.",
+  up:function(S){ S.evo.bomb=1; S.w.gyeT=0; }},
+ {id:"crane", n:"진화 · 강제철거 크레인", ic:"ic_exec", max:1, evo:1,
+  req:function(){ return (S.taken.order||0)>=1 && (S.taken.exec||0)>=1; },
+  e:function(){ return "대집행 충전 15초 · 위력 1.5배 · 크레인이 내려온다"; },
+  w:"시정명령으로 기한을 주고, 따르지 않으면 대집행. 절차를 지킨 철거는 거침없다.",
+  up:function(S){ S.evo.crane=1; S.execEvery=15; S.execT=0.5; }},
+ {id:"bin", n:"수거함 설치", ic:"bin", max:5,
+  e:function(){ return "수거함 2개 설치 · 주변 쓰레기를 빨아들여 정리 · 위반이 덜 생김"; },
+  w:"버릴 곳이 있으면 버리지 않는다. 단속보다 싸게 먹힌다.",
+  up:function(S){ const a=Math.random()*Math.PI*2; near(BINS,{r:105},a); near(BINS,{r:105},a+Math.PI); S.spawnMul*=0.92; }},
+ {id:"cctv", n:"CCTV 증설", ic:"cctv", max:4,
+  e:function(){ return "CCTV 설치 · 가까운 위반을 단속 빔으로 공격 · 서류 범위 +40%"; },
+  w:"보이기는 하는데 특정은 못 한다. 수사가 아니면 조회할 근거가 없다.",
+  up:function(S){ S.magnet*=1.4; S.radar=true; near(CCTVS,{r:0}); }},
+ {id:"crew", n:"계도요원 배치", ic:"crew", max:3,
+  e:function(){ return "같이 도는 요원 +1"; },
+  w:"혼자서는 구역을 다 못 돈다. 단속은 결국 인력 싸움이다.",
+  up:function(S){ S.crew++; S.crewJoin[S.crew-1]=1; }},
+ {id:"move", n:"기동정비반", ic:"ic_move", max:5,
+  e:function(){ return "이동 속도 +12% · 지나간 자리의 위반물에 피해"; },
+  w:"위반은 주말과 야간에 일어난다. 그 시간에 돌아야 잡힌다.",
+  up:function(S){ S.spd*=1.12; }},
+ {id:"law", n:"법률지원 신청", ic:"ic_law", max:1,
+  e:function(){ return "1인 시위 접촉 피해 무효"; },
+  w:"철거했다가 고소당해도 적극행정 면책과 소송대리인 지원을 받는다.",
+  up:function(S){ S.law=true; }},
+ {id:"man", n:"응대 매뉴얼", ic:"ic_man", max:5,
+  e:function(){ return "민원 한계 +20 · 적체 15 감소 · 4초마다 응대 파동 공격"; },
+  w:"같은 질문에 같은 답을 하면 민원이 줄어든다. 기준표가 곧 방패다.",
+  up:function(S){ S.maxhp+=20; S.hp=Math.max(0,S.hp-15); }},
+ {id:"app", n:"주민 신고 앱", ic:"ic_app", max:4,
+  e:function(){ return "서류 획득 +30% · 제보된 위반을 주민 신고로 자동 공격"; },
+  w:"제보가 순찰보다 빠르다. 단속 인력의 한계를 주민이 메운다.",
+  up:function(S){ S.xpMul*=1.3; }}
+];
+
+const FOE={
+  butts:{img:"butts",  nm:"꽁초",   ds:"담배꽁초 무단투기 · 한 번이면 끝",        from:0,   hp:1,  spd:1.15, xp:1, r:13, h:22, pc:"#cbbfa6", w:0.14},
+  bag  :{img:"bag",    nm:"봉투",   ds:"종량제 봉투 무단투기 · 제일 많다",        from:0,   hp:3,  spd:1.05, xp:1, r:15, h:30, pc:"#d8dccf", w:0.26},
+  flyer:{img:"flyer",  nm:"전단",   ds:"불법 전단·벽보 · 떼도 다시 붙는다",       from:35,  hp:4,  spd:1.00, xp:2, r:15, h:30, pc:"#e9e4d4", w:0.14},
+  ban  :{img:"banner", nm:"현수막", ds:"불법 현수막 · 생각보다 질기다",           from:15,  hp:7,  spd:0.88, xp:2, r:17, h:28, pc:"#c7452f", w:0.16},
+  bike :{img:"bike",   nm:"자전거", ds:"방치 자전거 · 느리지만 단단하다",          from:90,  hp:11, spd:0.72, xp:3, r:18, h:30, pc:"#8d9aa6", w:0.10},
+  sign :{img:"sign",   nm:"입간판", ds:"불법 입간판 · 보도를 막는다",             from:55,  hp:14, spd:0.60, xp:4, r:17, h:34, pc:"#e0b84a", w:0.12},
+  bulky:{img:"bulky",  nm:"소파",   ds:"대형폐기물 · 신고필증 없이 내놓은 소파",   from:130, hp:22, spd:0.48, xp:6, r:22, h:34, pc:"#9c8a72", w:0.08},
+  prot :{img:"protest",nm:"1인 시위", ds:"1인 시위 현수막 · 건드리면 고소당한다",  from:40,  hp:99, spd:0,    xp:0, r:19, h:38, pc:"#b07fd4", danger:true, w:0},
+  pile :{img:"pile",   hp:260,spd:0.34, xp:40,r:44, h:84, pc:"#d8dccf", boss:1, nm:"상습 투기 더미", ds:"보스 · 쌓이고 쌓인 투기 더미"},
+  truck:{img:"truck",  hp:430,spd:0.52, xp:60,r:46, h:76, pc:"#4a7fb5", boss:1, nm:"현수막 설치 트럭", ds:"보스 · 현수막을 싣고 다니는 트럭"},
+  /* 끝판왕 — 시정명령이 없으면 피해가 40%만 들어간다 */
+  king :{img:"king",   hp:650, spd:0.40, xp:80,r:56, h:110,pc:"#e0b84a", boss:1, king:1, nm:"골목 점령 적치물", ds:"시정명령이 있어야 제대로 치워진다 · 적치물을 쏟아낸다"}
+};
+/* ──────────────────────────────────────────────────────────────
+   정예 위반물 — 가끔 크고 질긴 놈이 이름을 달고 나온다.
+   nm 이름 / ds 한 줄 교훈. 현장 사연으로 마음껏 바꿔도 됩니다.
+   ※ 특정 지역·집단·실제 상호를 떠올리게 하는 표현은 쓰지 않습니다.
+   ────────────────────────────────────────────────────────────── */
+const ELITE={
+  bag:[
+    {nm:"새벽 3시 상습 투기",   ds:"같은 시간 같은 자리 · 거점을 바꿔야 끊긴다"},
+    {nm:"음식물 섞인 봉투",     ds:"분리가 안 되면 수거도 안 된다"},
+    {nm:"미수거 스티커 봉투",   ds:"스티커만 붙이고 끝내면 투기장이 된다"},
+    {nm:"주말 사이 쌓인 봉투",  ds:"월요일 아침 민원 1순위"}],
+  butts:[
+    {nm:"버스정류장 꽁초 무더기", ds:"금연구역 안내가 먼저다"},
+    {nm:"빗물받이 꽁초 산",       ds:"막히면 비 올 때 물이 넘친다"}],
+  flyer:[
+    {nm:"떼도 다시 붙는 대출 전단", ds:"종이가 아니라 전화번호를 끊어야 끝난다"},
+    {nm:"전봇대 뒤덮은 전단",       ds:"붙이는 사람보다 떼는 사람이 더 고생한다"}],
+  ban:[
+    {nm:"○○부동산 분양 현수막", ds:"상습 게시는 과태료로 끊는다"},
+    {nm:"기한 지난 행사 현수막", ds:"끝난 행사도 치워야 할 대상이다"},
+    {nm:"가로수에 묶인 현수막",  ds:"나무가 상한다"}],
+  bike:[
+    {nm:"반년째 묶인 자전거",     ds:"안내문을 붙이고 기간이 지나야 처리할 수 있다"},
+    {nm:"바퀴 빠진 방치 자전거",  ds:"절차 없이 치우면 배상 문제가 생긴다"}],
+  sign:[
+    {nm:"점자블록 위 입간판",   ds:"시각장애인의 길을 막는다"},
+    {nm:"보도 한가운데 입간판", ds:"옮기기만 해도 해결된다"},
+    {nm:"○○식당 입간판",        ds:"영업은 지키고 보도는 비우게 한다"}],
+  bulky:[
+    {nm:"이사 간 집 소파", ds:"신고필증 없이 내놓았다"},
+    {nm:"비 맞은 소파",    ds:"오래 둘수록 치우기 어려워진다"}]
+};
+const ELITE_SC=1.45, ELITE_HP=4, ELITE_MAX=2;
+/* ──────────────────────────────────────────────────────────────
+   결과 화면 '오늘 처리한 위반과 근거' — 위반물별 근거 한 줄.
+   과태료 금액은 폐기물관리법 시행령 부과기준(지자체 안내 공통). 바뀌면 여기만 고치세요.
+   ────────────────────────────────────────────────────────────── */
+const FINE_R=95;   // 과태료 경고판이 부과하는 반경
+const LAW={
+  butts:"폐기물관리법 제8조 · 꽁초·휴지 투기 과태료 5만 원",
+  bag:  "폐기물관리법 제8조 · 봉투에 담아 버리면 과태료 20만 원",
+  flyer:"옥외광고물법 제20조 과태료 · 제10조의2 대집행 특례",
+  ban:  "옥외광고물법 제10조의2 · 현수막은 계고·영장 통지 생략 특례",
+  sign: "옥외광고물법 제10조의2 · 입간판도 특례 대상 · 보도는 비워야",
+  bike: "자전거법 제20조 · 안내장 → 기간 경과 후 이동·보관 → 공고 후 처분",
+  bulky:"폐기물관리법 · 대형폐기물은 배출 신고(필증) 후 내놓아야 한다",
+  pile: "상습 투기지는 단속만으론 안 끊긴다 · 수거함·환경 개선 병행",
+  truck:"옥외광고물법 제20조 · 불법 현수막 게시자에게 과태료",
+  king: "도로법 제75조 · 도로에 장애물을 쌓아 두면 안 된다 · 시정명령 후 대집행"
+};
+const DEX_N=Object.keys(FOE).filter(function(k){ return !FOE[k].danger; }).length
+  +Object.keys(ELITE).reduce(function(n,k){ return n+ELITE[k].length; },0);
+function dexLoad(){ try{ return JSON.parse(localStorage.getItem("uriguyeok_dex")||"[]"); }catch(err){ return []; } }
+
+/* ──────────────────────────────────────────────────────────────
+   용인시 3개 구 — 시작 화면에서 담당 구역을 고른다.
+   mul: 그 구에서 더 자주 나오는 위반물(현장 특성) / dong: 거리 표지판·HUD에 나오는 읍·면·동
+   ────────────────────────────────────────────────────────────── */
+const GU={
+  cheoin: {n:"처인구", ds:"시청 · 읍·면이 넓다", tip:"구역이 넓어 대형폐기물·방치 자전거가 늦게 발견된다",
+    dong:["김량장동","역북동","삼가동","고림동","유방동","마평동","포곡읍","모현읍","백암면","양지면","원삼면"],
+    mul:{bulky:1.8, bike:1.6, bag:0.85}},
+  giheung:{n:"기흥구", ds:"역세권 · 상가 · 산업단지", tip:"유동 인구가 많아 현수막·전단이 끊이지 않는다",
+    dong:["신갈동","구갈동","상갈동","보라동","영덕동","기흥동","동백동","마북동","보정동","언남동","서농동"],
+    mul:{ban:1.7, flyer:1.7, butts:1.2}},
+  suji:   {n:"수지구", ds:"아파트 · 상가 밀집", tip:"주거지라 무단투기 봉투와 상가 입간판이 많다",
+    dong:["풍덕천동","신봉동","죽전동","동천동","상현동","성복동"],
+    mul:{bag:1.4, sign:1.8, butts:1.1}}
+};
+let GUK="cheoin";
+try{ const g=localStorage.getItem("uriguyeok_gu"); if(GU[g]) GUK=g; }catch(err){}
+const WEIGHTED=[];
+function buildWeighted(){
+  WEIGHTED.length=0;
+  for(const k in FOE) if(FOE[k].w) for(let i=0;i<Math.round(FOE[k].w*100*(GU[GUK].mul[k]||1));i++) WEIGHTED.push(k);
+}
+buildWeighted();
+/* 동은 블록 2×2(860px)마다 바뀐다 — 걸어가면 동네가 바뀌는 느낌 */
+function dongAt(x,y){
+  const L=GU[GUK].dong;
+  let h=Math.imul(Math.floor(x/860)+500,0x9E3779B1)^Math.imul(Math.floor(y/860)+500,0x85EBCA77);
+  h^=h>>>15; h=Math.imul(h,0x2C1B3C6D); h^=h>>>12;
+  return L[(h>>>0)%L.length];
+}
+function buildGu(){
+  $("guPick").innerHTML="";
+  Object.keys(GU).forEach(function(k){
+    const b=document.createElement("button"); b.type="button"; b.className=k===GUK?"on":"";
+    b.innerHTML=(IMG["gu_"+k]?'<img src="'+IMG["gu_"+k].src+'" alt="">':"")+"<b>"+GU[k].n+"</b><span>"+GU[k].ds+"</span>";
+    b.addEventListener("click",function(){ GUK=k; try{ localStorage.setItem("uriguyeok_gu",k); }catch(err){} buildWeighted(); buildGu(); });
+    $("guPick").appendChild(b);
+  });
+  $("guTip").textContent="현장 특성 · "+GU[GUK].tip;
+  updStart();
+}
+
+const ART=["king","officer","officer_hurt","officer_tired","crew","bag","banner","sign","protest","doc","bin",
+  "notice","cctv","title_plate","gu_cheoin","gu_giheung","gu_suji","ic_move","ic_rad","ic_week","ic_mission","ic_promo","cert_frame","bld_apt","bld_shop","bld_factory","bld_house","bld_green","lm_cityhall","lm_fortress","lm_station","lm_lake","lm_artcenter","lm_subway","lm_gate","lm_trail","pr_tiller","pr_haybale","pr_jangdok","pr_cafe","pr_bikerack","pr_playground","pr_barrier","fx_poof","fx_swirl","fx_star","fx_bolt","ic_fine","ic_order","ic_exec","ic_law","ic_man","ic_app","end_perfect","flyer","butts","bike","bulky","pile","truck","tree","pole","busstop",
+  "manhole","fence","crosswalk","title_bg","end_court","end_mayor","end_home",
+  "tile_road","tile_grass","tile_walk"];
+const IMG={}, FLASH={}, PAT={};
+let GAME_SEC=480, BOSS_AT=[180,360,400], BOSS_K=["pile","truck","king"];
+const ZOOM=1.4;
+/* ──────────────────────────────────────────────────────────────
+   주간 근무표 — 월~금 하루씩. 하루를 버티면 다음 날이 열린다.
+   foes 나오는 위반물 / ups 쓸 수 있는 행정수단(null=전부) / base 난이도 출발점(초)
+   goal 교육 목표(별) / quota 처리 목표(별) / mis 판 중 돌발 미션
+   ────────────────────────────────────────────────────────────── */
+const UP_MON=["gye","rad","bin","crew","move","man","app","cctv"];
+const DAYS=[
+  {n:"월요일", s:"월", t:"무단투기 기초", mids:[], fin:"pile", foes:["butts","bag"], ups:UP_MON,
+   goal:{txt:"수거함 설치 — 버릴 곳을 만든다", ok:function(){ return (S.taken.bin||0)>0; }},
+   mis:{ks:["bag"], nm:"봉투", n:6}},
+  {n:"화요일", s:"화", t:"불법 광고물", mids:[], fin:"truck", foes:["butts","bag","ban","flyer"], ups:UP_MON.concat(["order","fine"]),
+   goal:{txt:"시정명령 발부 — 기한을 준다", ok:function(){ return (S.taken.order||0)>0; }},
+   mis:{ks:["ban"], nm:"현수막", n:5}},
+  {n:"수요일", s:"수", t:"보도 점용", mids:[[0.5,"pile"]], fin:"truck", foes:["butts","bag","ban","flyer","sign","bike"], ups:UP_MON.concat(["order","fine","exec"]),
+   goal:{txt:"적법절차 완성 — 시정명령 → 대집행", ok:function(){ return !!S.procOk; }},
+   mis:{ks:["sign"], nm:"입간판", n:5}},
+  {n:"목요일", s:"목", t:"대형폐기물 · 1인 시위", mids:[[0.5,"truck"]], fin:"pile", foes:["butts","bag","ban","flyer","sign","bike","bulky","prot"], ups:UP_MON.concat(["order","fine","exec","law"]),
+   goal:{txt:"1인 시위를 건드리지 않았다", ok:function(){ return S.protHit===0; }},
+   mis:{ks:["bulky"], nm:"소파", n:3}},
+  {n:"금요일", s:"금", t:"종합 · 끝판왕", mids:[[0.3,"pile"],[0.6,"truck"]], fin:"king", foes:null, ups:null,
+   goal:{txt:"끝판왕 정리", ok:function(){ return !!S.kingDown; }},
+   mis:{ks:["flyer","ban"], nm:"전단·현수막", n:6}}
+];
+/* 5단계(월~금) — 정비 거점(월 1곳 · 화 2곳 · 수~금 3곳)을 돌며 정비하고, 다 깨끗해지면 그날의 보스.
+   hs 거점 종류 / hsNeed 거점 한 곳당 처리 수 / base·rate 난이도 출발점·상승 속도 */
+const HS={
+  recycle:{nm:"분리수거장"}, bus:{nm:"버스정류장"}, park:{nm:"공원 입구"},
+  market:{nm:"용인중앙시장 앞"}, school:{nm:"학교 앞 통학로"}, alley:{nm:"상가 골목"}
+};
+/* 전통시장 거점은 처인구(용인중앙시장, 김량장동)에만 — 기흥·수지는 상가 골목으로 바꾼다 */
+function hsType(t){ return t==="market" && GUK!=="cheoin" ? "alley" : t; }
+const HS_R=140;
+/* ──────────────────────────────────────────────────────────────
+   2027 용인 미래 사업 16곳 — 지도 곳곳의 공사 안내판. 가까이 가면 '발견', 모은 수는 결과·근무표에 표시.
+   출처: 용인시·경기도 등 공개 일정을 정리한 SNS 영상(2026.11.28~29 확인). 일정은 바뀔 수 있다.
+   공공 교육용이라 민간 아파트 단지명·업체명은 빼고 사업 성격으로 적는다. 구는 담당 구역 선택에 따른다
+   ────────────────────────────────────────────────────────────── */
+const P27={
+  cheoin:[["반도체클러스터 1기 팹 첫 클린룸","원삼면","2027.02 가동 목표"],["반도체클러스터 서측 진입도로 확장","원삼면 지방도 318호선","2027.02 완료 목표"],
+          ["은화삼지구 공동주택 입주","남동","2027.08"],["둔전역 인근 공동주택 입주","포곡읍 금어리","2027.07"],["역북동 공동주택 입주","역북동","2027 1분기"],
+          ["아곡리 공동주택 입주","남사읍","2027.12"],["은화삼도서관","남동 은화삼지구","2027 개관"],["역북2근린공원 1단계","삼가2지구","2027 상반기"],
+          ["용인반도체고등학교","남사읍 옛 남곡분교장","2027.03 개교"],["포곡 수소클러스터","포곡읍 신원리","2027.03 설비 구축"],["유방동 산단 제2제조소","유방동","2027 4분기 준공"]],
+  giheung:[["하갈~보라 지하차도","하갈동·보라동 지방도 315호선","2027.06 준공 목표"],["기흥어울림센터","신갈동 옛 기흥중학교","2027.03 개관"]],
+  suji:[["심곡서원 역사교육관·지관서가","상현동","2027.05 개관"],["고기근린공원","고기동","2027 상반기"],["죽전도서관 리모델링","대지로","2027 재개관"]]
+};
+const P27_N=16;
+function p27Load(){ try{ return JSON.parse(localStorage.getItem("uriguyeok_2027")||"[]"); }catch(err){ return []; } }
+const STAGES=DAYS.map(function(d,di){
+  return {n:d.n, s:d.s, t:d.t, day:di,
+    sec:[95,110,135,150,175][di], base:[20,55,90,125,155][di], rate:[1.1,1.2,1.3,1.4,1.5][di],
+    hs:[["recycle"],["market","bus"],["market","school","park"],["recycle","market","park"],["bus","school","market"]][di],
+    hsNeed:[12,20,26,32,38][di],
+    bossK:[0.6,0.72,0.85,0.95,0.85][di], bossDmg:[0.55,0.65,0.8,0.9,0.8][di],   // 보스 체력·접촉 민원 — 월요일은 부드럽게, 금요일이 정점
+    mids:d.mids, fin:d.fin, foes:d.foes, ups:d.ups, goal:d.goal, mis:d.mis};
+});
+/* 승진 — 별(최대 15)을 모으면 직급이 오르고, 직급마다 출근이 조금 유리해진다 */
+const RANKS=[
+  {n:"9급 신규 주무관", at:0},
+  {n:"8급 주무관", at:3},
+  {n:"7급 주무관", at:6},
+  {n:"6급 팀장", at:10},
+  {n:"5급 과장", at:13}
+];
+/* 장비 보급 — 클리어 보상(예산)으로 사는 영구 강화. 실패해도 야근 수당이 조금 나와 강화하고 재도전할 수 있다 */
+const UPG=[
+  {id:"rad", n:"현장 상주 교육", e:"정비 반경 +6%",  ap:function(l){ S.w.auraR*=1+0.06*l; }},
+  {id:"dmg", n:"계도 역량 강화", e:"위력 +10%",      ap:function(l){ S.w.dmg*=1+0.1*l; }},
+  {id:"hp",  n:"민원 응대 연수", e:"민원 한계 +10",  ap:function(l){ S.maxhp+=10*l; }},
+  {id:"spd", n:"체력 단련",      e:"이동 +5%",       ap:function(l){ S.spd*=1+0.05*l; }},
+  {id:"xp",  n:"보고서 작성법",  e:"실적 +10%",      ap:function(l){ S.xpMul*=1+0.1*l; }}
+];
+const UPG_MAX=5;
+function upgCost(l){ return 60+l*60; }
+function weekLoad(){
+  try{ const w=JSON.parse(localStorage.getItem("uriguyeok_v3")||"null"); if(w&&w.s&&w.s.length===5){ w.b=w.b||0; w.up=w.up||{}; return w; } }catch(err){}
+  return {s:[0,0,0,0,0], b:0, up:{}};
+}
+function weekSave(w){ try{ localStorage.setItem("uriguyeok_v3",JSON.stringify(w)); }catch(err){} }
+function starSum(w){ return w.s.reduce(function(a,b){ return a+b; },0); }
+function rankOf(n){ let r=0; RANKS.forEach(function(k,i){ if(n>=k.at) r=i; }); return r; }
+function perkTxt(r){ return r? "민원 한계 +"+(r*10)+" · 이동 +"+(r*4)+"%" : "아직 없음"; }
+let DAYK=0, DAY=null, nextDay=null;
+function firstOpen(){ const w=weekLoad(); let k=0; for(let i=0;i<5;i++){ if(i===0||w.s[i-1]>0) k=i; if(w.s[i]===0) break; } return k; }
+DAYK=firstOpen();
+/* 근무표 화면 — 5일 × 3단계 칸, 별, 잠김, 예산, 장비 보급 */
+function buildMap(){
+  const w=weekLoad(), g=$("grid"); g.innerHTML="";
+  DAYS.forEach(function(d,i){
+    const open=i===0||w.s[i-1]>0, b=document.createElement("button");
+    b.type="button"; b.disabled=!open;
+    b.className=(i===DAYK?"on ":"")+(w.s[i]?"done":"");
+    b.innerHTML="<b>"+d.s+"</b>"+(open?"<span>"+"★★★".slice(0,w.s[i])+"☆☆☆".slice(0,3-w.s[i])+"</span>":"🔒");
+    b.addEventListener("click",function(){ DAYK=i; buildMap(); });
+    g.appendChild(b);
+  });
+  const r=rankOf(starSum(w));
+  $("rankLine").innerHTML="직급 <b>"+RANKS[r].n+"</b> · 별 "+starSum(w)+"/15"+(r<RANKS.length-1?" · 승진까지 "+(RANKS[r+1].at-starSum(w)):"");
+  $("p27Line").innerHTML="🏗 2027 용인 미래 사업 <b>"+p27Load().length+"/"+P27_N+"</b> 발견 — 지도 곳곳의 공사 안내판을 찾아보세요";
+  const st=STAGES[DAYK];
+  $("dayTip").innerHTML="<b>"+(DAYK+1)+"일차 · "+st.n+"</b> — "+st.t+"<br>거점 "+st.hs.map(function(h){ return HS[hsType(h)].nm; }).join(" · ")
+    +"<br>"+st.hs.length+"곳 정비 → <b>"+FOE[st.fin].nm+"</b> 정리 · 제한 "+Math.floor(st.sec/60)+"분"+(st.sec%60?" "+st.sec%60+"초":"");
+  $("goBtn").textContent=st.n+" · "+GU[GUK].n+" 출근";
+  $("budget").textContent=w.b;
+  buildShop();
+}
+function buildShop(){
+  const w=weekLoad(), box=$("shop"); box.innerHTML="";
+  UPG.forEach(function(u){
+    const l=w.up[u.id]||0, c=upgCost(l), b=document.createElement("button");
+    b.type="button"; b.className="upg"; b.disabled=l>=UPG_MAX||w.b<c;
+    b.innerHTML="<b>"+u.n+" <small>Lv"+l+"/"+UPG_MAX+"</small></b><span>"+u.e+" · 지금 "+(l?"+"+l+"단계":"없음")+"</span><em>"+(l>=UPG_MAX?"최대":"💰"+c)+"</em>";
+    b.addEventListener("click",function(){
+      const x=weekLoad(), lv=x.up[u.id]||0, cc=upgCost(lv);
+      if(lv>=UPG_MAX||x.b<cc) return;
+      x.b-=cc; x.up[u.id]=lv+1; weekSave(x); SFX.chime(); buildMap();
+    });
+    box.appendChild(b);
+  });
+}
+function updStart(){
+  const sb=$("startBtn"); if(sb.disabled) return;
+  sb.textContent=GU[GUK].n+" 담당으로 출근 →";
+}
+const $=id=>document.getElementById(id);
+const cv=$("cv"), ctx=cv.getContext("2d");
+let VW=360, VH=560, dpr=1;
+
+function fit(){
+  const b=cv.parentElement.getBoundingClientRect();
+  VW=Math.max(240,Math.floor(b.width)); VH=Math.max(300,Math.floor(b.height));
+  dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.style.width=VW+"px"; cv.style.height=VH+"px";
+  cv.width=Math.round(VW*dpr); cv.height=Math.round(VH*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+
+/* ── 소리 ─────────────────────────────────────────────────────
+   효과음은 전부 Web Audio로 합성합니다. 음원 파일이 없으므로
+   용량 0, 출처 문제 0, 타이밍은 프레임에 정확히 붙습니다.
+   ──────────────────────────────────────────────────────────── */
+let AC=null, master=null, muted=false, bgmEl=null, bgmName="";
+function audioOn(){
+  if(AC) return;
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain(); master.gain.value=0.5; master.connect(AC.destination);
+  }catch(e){ AC=null; }
+}
+function tone(o){
+  if(!AC||muted) return;
+  const t=AC.currentTime, g=AC.createGain(), osc=AC.createOscillator();
+  osc.type=o.type||"square";
+  osc.frequency.setValueAtTime(o.f, t);
+  if(o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20,o.to), t+o.d);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(o.v||0.2, t+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+o.d);
+  osc.connect(g); g.connect(master);
+  osc.start(t); osc.stop(t+o.d+0.02);
+}
+function noise(d,v,f,sweep){
+  if(!AC||muted) return;
+  const t=AC.currentTime, n=Math.floor(AC.sampleRate*d);
+  const buf=AC.createBuffer(1,n,AC.sampleRate), ch=buf.getChannelData(0);
+  for(let i=0;i<n;i++) ch[i]=(Math.random()*2-1)*(1-i/n);
+  const src=AC.createBufferSource(); src.buffer=buf;
+  const bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.frequency.setValueAtTime(f,t);
+  if(sweep) bp.frequency.exponentialRampToValueAtTime(Math.max(60,sweep),t+d);
+  const g=AC.createGain(); g.gain.setValueAtTime(v,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  src.connect(bp); bp.connect(g); g.connect(master); src.start(t);
+}
+const SFX={
+  kill   :function(){ tone({f:520,to:300,d:0.07,v:0.13,type:"square"}); noise(0.06,0.07,1400,700); },
+  killBig:function(){ tone({f:200,to:90,d:0.18,v:0.22,type:"sawtooth"}); noise(0.16,0.14,500,180); },
+  shoot  :function(){ noise(0.07,0.05,2600,1300); },
+  gem    :function(n){ tone({f:620+Math.min(n,12)*42,d:0.07,v:0.09,type:"triangle"}); },
+  level  :function(){ [523,659,784,1047].forEach(function(f,i){ setTimeout(function(){ tone({f:f,d:0.16,v:0.14,type:"triangle"}); },i*70); }); },
+  hurt   :function(){ tone({f:150,to:80,d:0.16,v:0.13,type:"sawtooth"}); },
+  danger :function(){ tone({f:880,d:0.1,v:0.16,type:"square"}); setTimeout(function(){ tone({f:620,d:0.22,v:0.16,type:"square"}); },90); },
+  binSet :function(){ tone({f:140,to:70,d:0.2,v:0.18,type:"sine"}); noise(0.12,0.09,900,300); },
+  chime  :function(){ [784,1047].forEach(function(f,i){ setTimeout(function(){ tone({f:f,d:0.3,v:0.1,type:"sine"}); },i*110); }); },
+  tick   :function(){ tone({f:1200,d:0.07,v:0.12,type:"square"}); },
+  lose   :function(){ [440,349,262,196].forEach(function(f,i){ setTimeout(function(){ tone({f:f,d:0.3,v:0.16,type:"sawtooth"}); },i*150); }); },
+  win    :function(){ [523,659,784,1047,1319].forEach(function(f,i){ setTimeout(function(){ tone({f:f,d:0.24,v:0.15,type:"square"}); },i*110); }); },
+  boss   :function(){ [110,110,165].forEach(function(f,i){ setTimeout(function(){ tone({f:f,d:0.35,v:0.2,type:"sawtooth"}); },i*230); }); }
+};
+function bgm(name,loop){
+  if(bgmName===name) return;
+  bgmName=name;
+  if(bgmEl){ bgmEl.pause(); bgmEl=null; }
+  if(muted||!name) return;
+  bgmEl=new Audio("assets/"+name+".mp3");
+  bgmEl.loop=loop!==false; bgmEl.volume=0.34;
+  bgmEl.play().catch(function(){});
+}
+$("mute").addEventListener("click",function(){
+  muted=!muted;
+  $("mute").textContent = muted ? "♪ 끔" : "♪ 켬";
+  if(muted){ if(bgmEl){ bgmEl.pause(); } }
+  else if(bgmEl){ bgmEl.play().catch(function(){}); }
+  else if(bgmName){ const n=bgmName; bgmName=""; bgm(n); }
+});
+
+/* ── 에셋 ── */
+function makeFlash(img){
+  const c=document.createElement("canvas");
+  c.width=img.naturalWidth; c.height=img.naturalHeight;
+  const x=c.getContext("2d");
+  x.drawImage(img,0,0); x.globalCompositeOperation="source-atop";
+  x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height);
+  return c;
+}
+function load(){
+  let left=ART.length;
+  ART.forEach(function(n){
+    const im=new Image();
+    im.onload=function(){
+      IMG[n]=im;
+      if(n.indexOf("tile_")===0) PAT[n]=ctx.createPattern(im,"repeat");
+      else if(["title_bg","end_court","end_mayor","end_home","crosswalk","title_plate","gu_cheoin","gu_giheung","gu_suji","end_perfect","cert_frame"].indexOf(n)<0 && n.indexOf("ic_")<0 && n.indexOf("bld_")<0 && n.indexOf("lm_")<0 && n.indexOf("fx_")<0) FLASH[n]=makeFlash(im);
+      if(--left===0) ready();
+    };
+    im.onerror=function(){ if(--left===0) ready(); };
+    im.src="assets/"+n+".webp";
+  });
+}
+function ready(){
+  if(IMG.title_plate) $("ttl").style.backgroundImage="url("+IMG.title_plate.src+")";
+  if(IMG.title_bg) $("intro").style.backgroundImage="url("+IMG.title_bg.src+")";
+  buildLegend();
+  const b=$("startBtn"); b.disabled=false; buildGu(); updStart();
+  draw();
+}
+function sprite(n,x,y,h,flash,sc){
+  const im=IMG[n]; if(!im) return;
+  const s=(h/im.naturalHeight)*(sc||1), w=im.naturalWidth*s, hh=im.naturalHeight*s;
+  ctx.drawImage(flash&&FLASH[n]?FLASH[n]:im, x-w/2, y-hh, w, hh);
+}
+let FONT="";
+/* 설치형 안내판 — 기둥 + 테두리 색 판 + 큰 제목 + 작은 설명 */
+function boardSign(X,Y,edge,face,title,sub){
+  FONT=FONT||getComputedStyle(document.body).fontFamily;
+  ctx.save();
+  shadow(X,Y,10);
+  ctx.fillStyle="#5a6470"; ctx.fillRect(X-6,Y-30,3,30); ctx.fillRect(X+3,Y-30,3,30);
+  const w=64, h=36, top=Y-30-h;
+  ctx.fillStyle=edge; ctx.fillRect(X-w/2-2,top-2,w+4,h+4);
+  ctx.fillStyle=face; ctx.fillRect(X-w/2+1,top+1,w-2,h-2);
+  ctx.fillStyle=edge; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.font="900 13px "+FONT; ctx.fillText(title,X,top+14);
+  ctx.font="600 7px "+FONT; ctx.fillText(sub,X,top+28);
+  ctx.restore();
+}
+/* 거점 랜드마크 — 있는 그림을 조합하거나 캔버스로 그린다 */
+function hsProp(t,X,Y,clean){
+  if(t==="bus") sprite("busstop",X,Y+20,78);
+  else if(t==="park"){ sprite("tree",X-44,Y+18,70); sprite("tree",X+46,Y+14,64); sprite("fence",X,Y+26,30); }
+  else if(t==="recycle"){ sprite("bin",X-30,Y+22,38); sprite("bin",X,Y+18,38); sprite("bin",X+30,Y+22,38); }
+  else if(t==="alley"){ sprite("pr_cafe",X-34,Y+24,44); sprite("pr_bikerack",X+36,Y+22,40); }
+  else if(t==="market"){
+    [-30,30].forEach(function(o,k){
+      ctx.fillStyle="#6b4a2b"; ctx.fillRect(X+o-24,Y,4,26); ctx.fillRect(X+o+20,Y,4,26);
+      for(let q=0;q<6;q++){ ctx.fillStyle=q%2?"#fff":(k?"#3a7bd5":"#d64541"); ctx.fillRect(X+o-26+q*9,Y-12,9,14); }
+      ctx.strokeStyle="#2b1d12"; ctx.lineWidth=1.5; ctx.strokeRect(X+o-26,Y-12,54,14);
+      ctx.fillStyle="#c89b6a"; ctx.fillRect(X+o-22,Y+14,44,8);
+    });
+  } else if(t==="school"){
+    sprite("fence",X-30,Y+24,30); sprite("fence",X+30,Y+24,30);
+    FONT=FONT||getComputedStyle(document.body).fontFamily;
+    ctx.save(); ctx.fillStyle=clean?"#ffd84a":"rgba(255,216,74,.55)"; ctx.font="900 15px "+FONT; ctx.textAlign="center"; ctx.fillText("어린이 보호구역",X,Y+52); ctx.restore();
+  }
+}
+/* 2027 미래 사업 공사 안내판 — 노랑·검정 테두리 */
+function p27Sign(X,Y,q){
+  FONT=FONT||getComputedStyle(document.body).fontFamily;
+  ctx.save();
+  shadow(X,Y,12);
+  ctx.fillStyle="#5a6470"; ctx.fillRect(X-22,Y-34,4,34); ctx.fillRect(X+18,Y-34,4,34);
+  ctx.font="800 11px "+FONT; const w=Math.max(ctx.measureText(q.nm).width+22,96), h=46, top=Y-34-h;
+  ctx.fillStyle="#1d1d1d"; ctx.fillRect(X-w/2-4,top-4,w+8,h+8);
+  for(let i=-1;i<(w+8)/10+1;i++){ ctx.fillStyle="#ffd84a"; ctx.beginPath(); const x0=X-w/2-4+i*10; ctx.moveTo(x0,top-4); ctx.lineTo(x0+5,top-4); ctx.lineTo(x0+5-4,top); ctx.lineTo(x0-4,top); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle=q.f?"#eaf4ff":"#fffdf3"; ctx.fillRect(X-w/2,top,w,h);
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillStyle="#c0392b"; ctx.font="800 7.5px "+FONT; ctx.fillText((q.f?"✓ ":"")+"2027 용인 미래 사업",X,top+9);
+  ctx.fillStyle="#1d2a3a"; ctx.font="800 11px "+FONT; ctx.fillText(q.nm,X,top+23);
+  ctx.fillStyle="#4a5a6a"; ctx.font="600 7.5px "+FONT; ctx.fillText(q.date,X,top+37);
+  ctx.restore();
+}
+function guSign(X,Y,nm){
+  FONT=FONT||getComputedStyle(document.body).fontFamily;
+  ctx.save();
+  shadow(X,Y,7);
+  ctx.fillStyle="#5a6470"; ctx.fillRect(X-1.5,Y-46,3,46);
+  ctx.font="700 10.5px "+FONT;
+  const w=Math.max(ctx.measureText(nm).width+16,58), top=Y-74;
+  ctx.fillStyle="#1d4f91"; ctx.strokeStyle="#fff"; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.roundRect?ctx.roundRect(X-w/2,top,w,30,4):ctx.rect(X-w/2,top,w,30); ctx.fill();
+  ctx.beginPath(); ctx.roundRect?ctx.roundRect(X-w/2+2,top+2,w-4,26,3):ctx.rect(X-w/2+2,top+2,w-4,26); ctx.stroke();
+  ctx.fillStyle="#fff"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.font="500 7px "+FONT; ctx.fillText("용인시 "+GU[GUK].n,X,top+9);
+  ctx.font="700 10.5px "+FONT; ctx.fillText(nm,X,top+20.5);
+  ctx.restore();
+}
+function shadow(x,y,w){
+  ctx.fillStyle="rgba(0,0,0,.32)";
+  ctx.beginPath(); ctx.ellipse(x,y,w,w*0.34,0,0,Math.PI*2); ctx.fill();
+}
+
+/* 걷는 캐릭터 — 스프라이트 한 장을 몸통과 좌·우 다리로 나눠 번갈아 들어올린다.
+   프레임을 따로 그리면 장마다 얼굴이 달라져 깜빡이므로, 같은 그림을 쪼개 움직인다. */
+function walker(n,x,y,h,st,flash){
+  const im=IMG[n]; if(!im) return;
+  const src=(flash&&FLASH[n])?FLASH[n]:im;
+  const iw=im.naturalWidth, ih=im.naturalHeight, s=h/ih, w=iw*s;
+  const sn=Math.sin(st.phase);
+  const hop=st.walking?Math.abs(sn)*h*0.08:0;
+  let sy=1, sxs=1;
+  if(st.walking){ const c=Math.cos(st.phase*2); sy=1-c*0.045; sxs=1+c*0.04; }      // 착지 찌그러짐 · 공중 늘어남
+  else { const b=Math.sin(performance.now()/430)*0.022; sy=1+b; sxs=1-b*0.5; }     // 숨쉬기
+  if(st.turnT>0) sxs*=Math.max(0.45,1-st.turnT*4);                                  // 방향 전환 시 종이처럼 납작
+  const cut=Math.round(ih*0.6), legH=ih-cut, ov=3;
+  const lift=h*0.085;
+  const liftL=st.walking?Math.max(0,sn)*lift:0, liftR=st.walking?Math.max(0,-sn)*lift:0;
+  ctx.save();
+  ctx.translate(x,y-hop);
+  ctx.rotate(st.lean||0);
+  ctx.scale((st.face||1)*sxs,sy);
+  ctx.drawImage(src,0,cut-ov,iw/2,legH+ov,-w/2,-(legH+ov)*s-liftL,w/2,(legH+ov)*s);
+  ctx.drawImage(src,iw/2,cut-ov,iw/2,legH+ov,0,-(legH+ov)*s-liftR,w/2,(legH+ov)*s);
+  ctx.drawImage(src,0,0,iw,cut,-w/2,-ih*s,w,cut*s);
+  ctx.restore();
+}
+/* 3D 주인공 — Three.js 도형으로 조립(외부 모델·계정·라이선스 불필요).
+   작은 투명 캔버스에 그려 게임 화면에 붙인다. 가는 방향으로 몸이 돌고 팔다리가 관절째 움직인다.
+   Three.js를 못 불러오면 null → 기존 walker 그림으로 대신한다. */
+const MK3D=(function(){
+  if(!window.THREE) return null;
+  try{
+    const T=THREE, PX=256, BOX=2.8, EL=0.38, TOP=2.2;
+    const r=new T.WebGLRenderer({alpha:true,antialias:true});
+    r.setPixelRatio(1); r.setSize(PX,PX);
+    const cam=new T.OrthographicCamera(-BOX/2,BOX/2,BOX/2,-BOX/2,0.1,30);
+    cam.position.set(0,1.05+8*Math.sin(EL),8*Math.cos(EL)); cam.lookAt(0,1.05,0);
+    cam.updateMatrixWorld();
+    const feet=new T.Vector3(0,0,0).project(cam), fy=(1-feet.y)/2;
+    const OL=new T.MeshBasicMaterial({color:0x3a2018,side:T.BackSide});
+    const G=function(par,x,y,z){ const g=new T.Group(); g.position.set(x,y,z); par.add(g); return g; };
+    /* o: shirt·vest·band(색) 색, cap=작업모(동료) / 없으면 안전모+'용인시' 띠(주인공) */
+    return function make(o){
+      const scene=new T.Scene();
+      scene.add(new T.HemisphereLight(0xffffff,0x8a7f70,0.75));
+      const sun=new T.DirectionalLight(0xffffff,0.6); sun.position.set(2,5,4); scene.add(sun);
+      const MATS=[];
+      function part(geo,c,par,x,y,z,ol){
+        const m=new T.Mesh(geo,new T.MeshToonMaterial({color:c})); MATS.push(m.material);
+        m.position.set(x,y,z); par.add(m);
+        if(ol){ const ou=new T.Mesh(geo,OL); ou.scale.setScalar(1+ol); m.add(ou); }
+        return m;
+      }
+      const root=G(scene,0,0,0), body=G(root,0,0,0);
+      const SKIN=0xf5c49c;
+      function leg(s){
+        const g=G(body,0.16*s,0.62,0);
+        part(new T.CylinderGeometry(0.13,0.12,0.42,12),0x3e5f96,g,0,-0.21,0,0.12);
+        part(new T.BoxGeometry(0.25,0.17,0.38),0x8a5a32,g,0,-0.5,0.06,0.12);
+        return g;
+      }
+      function arm(s){
+        const g=G(body,0.35*s,1.07,0); g.rotation.z=0.32*s;
+        part(new T.CylinderGeometry(0.11,0.1,0.2,10),o.shirt,g,0,-0.09,0,0.1);
+        part(new T.CylinderGeometry(0.075,0.07,0.24,10),SKIN,g,0,-0.3,0,0.12);
+        part(new T.SphereGeometry(0.1,10,8),SKIN,g,0,-0.46,0,0.12);
+        return g;
+      }
+      const legL=leg(-1), legR=leg(1), armL=arm(-1), armR=arm(1);
+      /* 응대 매뉴얼 — 고르면 오른손에 보라색 매뉴얼 책을 든다 (주인공만) */
+      let book=null;
+      if(!o.cap){
+        book=G(armR,0.03,-0.52,0.14); book.rotation.x=-0.25;
+        part(new T.BoxGeometry(0.32,0.4,0.08),0x8e5cc4,book,0,0,0,0.1);
+        part(new T.BoxGeometry(0.08,0.4,0.085),0x6a3fa0,book,-0.12,0,0);
+        part(new T.BoxGeometry(0.16,0.04,0.086),0xf7f3e8,book,0.04,0.06,0);
+        part(new T.BoxGeometry(0.16,0.04,0.086),0xf7f3e8,book,0.04,-0.04,0);
+        book.visible=false;
+      }
+      /* 주민 신고 앱 — 고르면 왼손에 스마트폰 */
+      let phone=null;
+      if(!o.cap){
+        phone=G(armL,-0.02,-0.5,0.13); phone.rotation.x=-0.3;
+        part(new T.BoxGeometry(0.17,0.3,0.05),0x2b2f36,phone,0,0,0,0.12);
+        const scr=new T.Mesh(new T.BoxGeometry(0.13,0.23,0.052),new T.MeshBasicMaterial({color:0x64b5f6})); scr.position.set(0,0.01,0.002); phone.add(scr);
+        phone.visible=false;
+      }
+      part(new T.CylinderGeometry(0.27,0.3,0.5,16),o.shirt,body,0,0.88,0,0.05);
+      part(new T.CylinderGeometry(0.29,0.32,0.42,16),o.vest,body,0,0.85,0,0.05);
+      [0.76,0.93].forEach(function(y){ part(new T.CylinderGeometry(0.312-(y-0.76)*0.1,0.318-(y-0.76)*0.1,0.05,16),0xd4d7db,body,0,y,0); });
+      const head=G(body,0,1.13,0);
+      part(new T.SphereGeometry(0.42,24,16),SKIN,head,0,0.42,0,0.05);
+      part(new T.SphereGeometry(0.42,20,12),0x6b3f22,head,0,0.47,-0.06);
+      [-1,1].forEach(function(s){
+        part(new T.SphereGeometry(0.08,8,6),SKIN,head,0.41*s,0.38,0,0.15);
+        part(new T.SphereGeometry(0.055,8,6),0x24160f,head,0.14*s,0.42,0.38);
+        const c=part(new T.SphereGeometry(0.06,8,6),0xf2948a,head,0.24*s,0.3,0.33); c.scale.set(1,0.6,0.4);
+      });
+      const smile=part(new T.TorusGeometry(0.07,0.014,6,12,Math.PI),0x5a2a1a,head,0,0.27,0.405); smile.rotation.z=Math.PI;
+      if(o.cap){
+        /* 동료 작업모 — 둥근 모자 + 앞챙 */
+        part(new T.SphereGeometry(0.44,24,12,0,Math.PI*2,0,Math.PI/2),0xf7f8fa,head,0,0.58,0,0.05);
+        const v=part(new T.CylinderGeometry(0.26,0.26,0.035,20,1,false,-1.2,2.4),0xe9ebee,head,0,0.6,0.3,0.1); v.scale.set(1,1,0.9);
+      } else {
+        /* 안전모 + 앞면 '용인시' 띠 (공식 CI가 아닌 글자만 — 채택 후 승인받아 로고로 교체) */
+        part(new T.SphereGeometry(0.46,24,12,0,Math.PI*2,0,Math.PI/2),0xf7f8fa,head,0,0.6,0,0.05);
+        part(new T.CylinderGeometry(0.5,0.5,0.04,24),0xf7f8fa,head,0,0.6,0.03,0.08);
+        const tc=document.createElement("canvas"); tc.width=256; tc.height=72;
+        const tx=tc.getContext("2d");
+        tx.fillStyle="#1d3b78"; tx.fillRect(0,0,256,72);
+        tx.fillStyle="#fff"; tx.font="900 50px sans-serif"; tx.textAlign="center"; tx.textBaseline="middle";
+        tx.fillText("용인시",128,39);
+        const band=new T.Mesh(new T.CylinderGeometry(0.432,0.466,0.17,20,1,true,-0.68,1.36),new T.MeshBasicMaterial({map:new T.CanvasTexture(tc)}));
+        band.position.set(0,0.72,0); head.add(band);
+        /* 이마(안전모 앞 위쪽) 용인시 원형 마크 — 공식 심볼마크가 아닌 자체 표시. 승인받은 공식 파일이 오면 이 캔버스만 교체 */
+        const ec=document.createElement("canvas"); ec.width=ec.height=128;
+        const ex=ec.getContext("2d");
+        ex.fillStyle="#f2c45a"; ex.beginPath(); ex.arc(64,64,63,0,Math.PI*2); ex.fill();
+        ex.fillStyle="#1d3b78"; ex.beginPath(); ex.arc(64,64,52,0,Math.PI*2); ex.fill();
+        ex.fillStyle="#fff"; ex.font="900 44px sans-serif"; ex.textAlign="center"; ex.textBaseline="middle"; ex.fillText("용인",64,67);
+        const th=0.71, em=new T.Mesh(new T.CircleGeometry(0.135,28),new T.MeshBasicMaterial({map:new T.CanvasTexture(ec),transparent:true}));
+        em.position.set(0,0.6+0.472*Math.sin(th),0.472*Math.cos(th)); em.rotation.x=-th; head.add(em);
+      }
+      let yaw=0, tl=performance.now();
+      return function draw(c,x,y,h,st){
+        const now=performance.now(), dt=Math.min(0.05,(now-tl)/1000); tl=now;
+        if(st.walking){ let d=Math.atan2(st.vx,st.vy)-yaw; d=Math.atan2(Math.sin(d),Math.cos(d)); yaw+=d*Math.min(1,dt*14); }
+        root.rotation.y=yaw;
+        if(book) book.visible=!!st.book;
+        if(phone) phone.visible=!!st.phone;
+        const w=st.walking?1:0, s=Math.sin(st.phase);
+        legL.rotation.x=s*0.8*w; legR.rotation.x=-s*0.8*w;
+        armL.rotation.x=-s*0.7*w; armR.rotation.x=s*0.7*w;
+        body.position.y=w?Math.abs(Math.cos(st.phase))*0.07:Math.sin(now/430)*0.015;
+        body.rotation.x=0.12*w;
+        head.rotation.x=st.tired?0.18:0;
+        root.rotation.z=st.hurt?Math.sin(now/24)*0.14:0;
+        const em=st.hurt&&Math.sin(now/40)>0?0x661010:0;
+        MATS.forEach(function(m){ m.emissive.setHex(em); });
+        r.render(scene,cam);
+        const D=h*BOX/TOP;
+        if(st.ghosts) st.ghosts.forEach(function(g){ c.globalAlpha=g.a; c.drawImage(r.domElement,g.x-D/2,g.y-fy*D,D,D); });  // 잔상
+        c.globalAlpha=1;
+        c.drawImage(r.domElement,x-D/2,y-fy*D,D,D);
+      };
+    };
+  }catch(err){ return null; }
+})();
+const HERO=MK3D&&MK3D({shirt:0x6cb4e8, vest:0xf28a2e});
+const CREW3D=[];   // 동료는 늘어날 때마다 하나씩 만든다
+function stepDust(x,y){
+  for(let i=0;i<2;i++)
+    DUST.push({x:x+(Math.random()-.5)*12-(S.vx||0)*6, y:y+3+(Math.random()-.5)*3, r:2+Math.random()*2, t:0.32+Math.random()*0.16});
+}
+
+let S,E,G,B,FX,PT,POP,BINS,CCTVS,ORDERS=[],FINES=[],DUST=[], raf=0,last=0,running=false,spawnAcc=0;
+let TUT=0, TUT2=0, SEEN={}, slowT=0, shake=0, hitstop=0, flashScreen=0, hurtFx=0, bossIdx=0, tickedAt=-1;
+let aim=null, moving=false; const keys={};
+let hintT=0, seenProt=false, NFQ=[], nfT=0;
+
+/* 화면 안, 주인공 가까이에 설치 — 고르자마자 눈에 보이게 */
+function near(arr,o,a){
+  if(a===undefined) a=Math.random()*Math.PI*2;
+  const d=70+Math.random()*35;
+  o.x=S.x+Math.cos(a)*d; o.y=S.y+Math.sin(a)*d; bldPush(o,24); arr.push(o); SFX.binSet();
+}
+
+function newGame(){
+  DAY=DAYK>=0?STAGES[DAYK]:null; nextDay=null;
+  GAME_SEC=DAY?DAY.sec:480;
+  BOSS_AT=DAY?[]:[180,360,400];
+  BOSS_K=DAY?[DAY.fin||""]:["pile","truck","king"];
+  S={ x:0,y:0, t:GAME_SEC, spd:120, hp:0, maxhp:100, lvl:1, xp:0, next:4,
+      kills:0, hearts:3, law:false, radar:false, crew:0, magnet:54, xpMul:1,
+      spawnMul:1, hurtMul:1, taken:{}, protHit:0, combo:0, comboT:0, score:0, hurtT:0, graceT:0, phase:0, face:1, lean:0, turnT:0, vx:0, vy:0, seen:{}, calmT:0, dong:"", dashT:0, trail:[], crewJoin:[], gyePopT:0, docPopT:0, docTip:0, bigMul:1, execEvery:0, execT:0, procOk:0, procBad:0, cl:{}, el:{},
+      w:{ gye:1, gyeT:0, auraR:70, auraT:0, dmg:1 } };
+  const wk=weekLoad();
+  S.rank=rankOf(starSum(wk)); S.maxhp+=S.rank*10; S.spd*=1+S.rank*0.04;   // 승진 혜택
+  UPG.forEach(function(u){ u.ap(wk.up[u.id]||0); });                       // 장비 보급(영구 강화)
+  S.elBase=DAY?DAY.base:0; S.elRate=DAY?DAY.rate:1; S.spawnMul*=DAY?0.75:1;   // 근무일은 거점에 몰아서 나오되, 가는 길도 비지 않게
+  S.midIdx=0; S.finOn=0; S.cleared=0; slowT=0;
+  S.dashCd=0; S.dashT2=0; S.ldx=0; S.ldy=1; S.evo={}; S.hsAcc=0; S.hsDone=0;
+  const f27=p27Load(), r27=Math.random()*6.28;
+  S.p27=P27[GUK].map(function(q,j){ const a=r27+j*2.39996, d=640+j*150; return {nm:q[0],loc:q[1],date:q[2],x:Math.cos(a)*d,y:Math.sin(a)*d,f:f27.indexOf(q[0])>=0}; });
+  S.p27New=0; BC={};
+  S.hs=DAY?DAY.hs.map(hsType).map(function(t,j){                       // 거점 — 출근 지점 가까이, 한 화면 남짓 간격
+    const a=Math.random()*Math.PI*2+j*2.09+(Math.random()-.5)*0.5, d=190+j*70, x=Math.cos(a)*d, y=Math.sin(a)*d;
+    const mess=[]; for(let q=0;q<12;q++){ const ma=Math.random()*Math.PI*2, md=Math.sqrt(Math.random())*HS_R*0.85; mess.push({x:Math.cos(ma)*md,y:Math.sin(ma)*md,k:q%3?"bag":"butts",h:12+Math.random()*8,c:["#ff8fa3","#ffd84a","#ffffff","#b388ff"][q%4]}); }
+    return {t:t,nm:HS[t].nm,x:x,y:y,need:DAY.hsNeed,got:0,done:0,mess:mess};
+  }):null;
+  $("clBar").hidden=!DAY; $("stamp").hidden=true; S.mis=null; S.misDone=0; S.misOk=0;
+  E=[];G=[];B=[];FX=[];PT=[];POP=[];BINS=[];CCTVS=[];ORDERS=[];FINES=[];DUST=[]; buildWeighted();
+  spawnAcc=0; seenProt=false; NFQ=[]; nfT=0; $("newfoe").hidden=true; shake=0; hitstop=0; flashScreen=0; hurtFx=0; bossIdx=0; tickedAt=-1;
+  hint("끌어서 이동하세요. 정비는 자동입니다",4);
+  if(DAY) NFQ.push({img:"ic_week",kick:(DAYK+1)+"일차 · "+DAY.n,nm:DAY.t,ds:"화살표 따라 거점 "+DAY.hs.length+"곳 정비 → "+FOE[DAY.fin].nm+" 정리!"});
+  if(DAYK<=0 && !TUT){                                       // 기능 설명은 첫날 한 번만
+    TUT=1;
+    NFQ.push({img:"ic_move",kick:"내 기술",nm:"🚨 긴급 출동 — 오른쪽 아래 버튼",ds:"누르면 돌진하며 주변을 한 번에 정비 · 잠깐 무적 · 5초마다"});
+    NFQ.push({img:"notice",kick:"내 무기",nm:"계도장 — 자동으로 날아간다",ds:"위반에 '먼저 알리는' 안내문 · 맞은 위반물은 정비된다"});
+  }
+  bgm("bgm_main");
+  running=true; last=performance.now();
+  if(!raf) raf=requestAnimationFrame(tick);
+  hud();
+}
+function hint(t,s){ hintT=s; $("foot").textContent=t; }
+/* 처음 보는 위반물은 이름과 한 줄 설명을 띄운다 */
+function showNew(k){
+  let img,kick,cls,nm,ds;
+  if(typeof k==="object"){ img=k.img; kick=k.kick||"정예 위반"; cls=k.bad?" bad":" gold"; nm=k.nm; ds=k.ds; }
+  else { const F=FOE[k]; img=F.img; kick=F.king?"끝판왕":F.boss?"보스 등장":F.danger?"주의":"새 위반"; cls=(F.boss||F.danger)?" bad":""; nm=F.nm; ds=F.ds; }
+  $("nfImg").src = IMG[img] ? IMG[img].src : "";
+  $("nfK").textContent = kick;
+  $("nfK").className = "nfk"+cls;
+  $("nfName").textContent = nm;
+  $("nfDesc").textContent = ds;
+  $("newfoe").hidden=false; nfT=2.2;
+}
+
+/* ── 입력 ── */
+function setAim(e){ const r=cv.getBoundingClientRect(); aim={x:e.clientX-r.left-VW/2, y:e.clientY-r.top-VH/2}; moving=true; }
+cv.addEventListener("pointerdown",function(e){ e.preventDefault(); cv.setPointerCapture(e.pointerId); setAim(e); });
+cv.addEventListener("pointermove",function(e){ if(moving) setAim(e); });
+function lift(){ moving=false; aim=null; }
+cv.addEventListener("pointerup",lift); cv.addEventListener("pointercancel",lift);
+function dash(){
+  if(!running||!S||S.dashCd>0||S.cleared) return;
+  S.dashT2=0.2; S.dashCd=5; S.graceT=Math.max(S.graceT,0.5);
+  pop(S.x,S.y-60,"긴급 출동!","#ffb199"); noise(0.25,0.35,900,200);
+}
+$("dash").addEventListener("pointerdown",function(e){ e.preventDefault(); e.stopPropagation(); audioOn(); dash(); });
+/* 행정대집행 — 충전되면 담당자가 직접 버튼으로 집행한다(언제 쓸지가 판단) */
+function execFire(){
+  if(!running||!S||!S.execEvery||S.execT>0||S.exSw||S.cleared) return;
+  S.execT=S.execEvery; S.exSw={t:0,warn:1.5,dur:2.5,n:0,id:Math.random(),ok:!!S.taken.order};
+  SFX.boss(); hint(S.evo.crane?"강제철거 크레인 출동 예고!":"행정대집행 예고 — 표시된 위반물을 철거합니다",3);
+  if(S.exSw.ok) pop(S.x,S.y-80,"계고 → 시정명령 → 대집행 ✓","#ffd84a");
+  if(S.evo.crane) FX.push({crane:1,x:S.x,y:S.y,t:0.8});
+}
+$("exb").addEventListener("pointerdown",function(e){ e.preventDefault(); e.stopPropagation(); audioOn(); execFire(); });
+addEventListener("keydown",function(e){
+  if(e.key===" "){ e.preventDefault(); dash(); }
+  if(e.key==="e"||e.key==="Enter"){ e.preventDefault(); execFire(); }
+  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d"].indexOf(e.key)>=0){ e.preventDefault(); keys[e.key]=1; }
+  if(!$("lvup").hidden && e.key>="1" && e.key<="3"){ const b=$("opts").children[+e.key-1]; if(b) b.click(); }
+});
+addEventListener("keyup",function(e){ delete keys[e.key]; });
+
+/* ── 스폰 ── */
+function spawnAt(k,x,y,elite){
+  if(!SEEN[k]){ SEEN[k]=1; NFQ.push(k); }                    // 새 위반 배너는 처음 한 번만(하루가 바뀌어도 반복하지 않음)
+  const F=FOE[k], el=(GAME_SEC-S.t)*S.elRate+S.elBase;
+  let hp=F.hp*(F.danger||F.boss?1:1+el/320), spd=F.spd*(F.boss?30:62+el/10);
+  if(DAY && !F.boss && !F.danger) hp*=1.1;
+  if(DAY && F.boss) hp*=DAY.bossK;
+  if(elite){ hp*=ELITE_HP; spd*=0.85; NFQ.push({img:F.img,nm:elite.nm,ds:elite.ds}); }
+  E.push({x:x,y:y,k:k,hp:hp,mx:hp,spd:spd,flash:0,sp:Math.random()*6,life:F.danger?28+Math.random()*12:0,
+          elite:elite||null, sc:elite?ELITE_SC:1});
+}
+function spawn(at){
+  const el=GAME_SEC-S.t;
+  let k="bag";
+  for(let t=0;t<8;t++){
+    const c=WEIGHTED[(Math.random()*WEIGHTED.length)|0];
+    if(DAY ? (!DAY.foes||DAY.foes.indexOf(c)>=0) && FOE[c].from*0.5<=el : FOE[c].from<=el){ k=c; break; }   // 하루 안에서도 무거운 위반물은 조금 늦게
+  }
+  if(S.mis && Math.random()<0.35) k=S.mis.ks[(Math.random()*S.mis.ks.length)|0];     // 미션 대상이 더 자주 나온다
+  if(el>40 && Math.random()<0.055 && (!DAY || !DAY.foes || DAY.foes.indexOf("prot")>=0)) k="prot";
+  let x,y,ok=false;
+  for(let t=0;t<4 && !ok;t++){
+    const a=Math.random()*Math.PI*2, d=Math.hypot(VW,VH)/(2*ZOOM)+30;
+    x=S.x+Math.cos(a)*d; y=S.y+Math.sin(a)*d; ok=true;
+    if(at){ const b=Math.random()*Math.PI*2, r=HS_R*(0.6+Math.random()*0.5); x=at.x+Math.cos(b)*r; y=at.y+Math.sin(b)*r; if(Math.hypot(x-S.x,y-S.y)<70) ok=false; }
+    for(let i=0;i<BINS.length;i++) if(Math.hypot(x-BINS[i].x,y-BINS[i].y)<BINS[i].r){ ok=false; break; }
+  }
+  if(!ok) return;
+  let elite=null;
+  if(ELITE[k] && el>30 && Math.random()<0.045){
+    let n=0; for(let i=0;i<E.length;i++) if(E[i].elite) n++;
+    if(n<ELITE_MAX){ const L=ELITE[k]; elite=L[(Math.random()*L.length)|0]; }
+  }
+  spawnAt(k,x,y,elite);
+  if(k==="prot" && !seenProt){ seenProt=true; hint("보라색 1인 시위 현수막은 건드리면 안 됩니다",5); }
+}
+function spawnBoss(k){
+  const a=Math.random()*Math.PI*2, d=Math.hypot(VW,VH)/(2*ZOOM)+60;
+  spawnAt(k, S.x+Math.cos(a)*d, S.y+Math.sin(a)*d);
+  hint(k==="king"?"끝판왕 등장 · 시정명령이 있어야 제대로 치워집니다":FOE[k].nm+josa(FOE[k].nm)+" 나타났습니다", 6);
+  SFX.boss(); shake=16; flashScreen=0.8;
+  if(k==="truck"||k==="king") bgm("bgm_rush");
+}
+
+/* ── 장식물 — 월드 좌표 해시로 고정 배치 ── */
+const P=430, RW=98, SW=17;
+function hash(a,b){ let h=(a*73856093)^(b*19349663); h=(h^(h>>>13))>>>0; return h/4294967295; }
+function onRoad(x,y){
+  const mx=Math.abs(((x%P)+P+P/2)%P-P/2), my=Math.abs(((y%P)+P+P/2)%P-P/2);
+  return mx<RW/2+SW || my<RW/2+SW;
+}
+/* ──────────────────────────────────────────────────────────────
+   2.5D 동네 — 도로 사이 블록마다 건물을 세운다. 구마다 다르다.
+   처인구: 논밭·단층 주택·비닐하우스 / 기흥구: 상가 줄·공장 / 수지구: 고층 아파트·주차장
+   건물은 바닥 사각형(x0,y0~x1,y1) + 높이 H. 앞벽과 지붕을 위로 밀어 그려 입체감을 낸다.
+   주인공·위반물은 건물에 막혀 돌아가고, 건물 뒤로 가면 건물이 반투명해진다.
+   ────────────────────────────────────────────────────────────── */
+let BC={};
+/* 구별 랜드마크 [그림, 이름표] — 첫 번째가 출근 지점 바로 위에 선다 */
+const LANDMARKS={
+  cheoin:[["lm_cityhall","용인시청"],["lm_fortress","처인성"]],
+  giheung:[["lm_station","경전철역"],["lm_lake","호수공원"],["lm_artcenter","미술관"]],
+  suji:[["lm_subway","지하철역"],["lm_gate","아파트 단지 정문"],["lm_trail","광교산 등산로"]]
+};
+/* 구별 길가 소품 — 걷기만 해도 어느 구인지 보이게 */
+const DECO_GU={
+  cheoin:["tree","pole","pr_tiller","pr_haybale","pr_jangdok","manhole"],
+  giheung:["tree","pole","busstop","pr_cafe","pr_bikerack","manhole"],
+  suji:["tree","fence","pr_playground","pr_barrier","busstop","manhole"]
+};
+/* 이웃 칸끼리도 고르게 섞이는 난수 — 건물 색·높이가 줄줄이 같아지지 않게 */
+function rnd(a,b){ let h=Math.imul(a|0,0x9E3779B1)^Math.imul(b|0,0x85EBCA77); h^=h>>>15; h=Math.imul(h,0x2C1B3C6D); h^=h>>>12; h=Math.imul(h,0x297A2D39); h^=h>>>15; return (h>>>0)/4294967296; }
+function blockBuildings(bx,by){
+  const key=bx+","+by; if(BC[key]) return BC[key];
+  const out=[], in0=RW/2+SW+10, ox=bx*P+in0, oy=by*P+in0, S0=P-2*in0;
+  const r=function(n){ return rnd(bx*131+n*7919, by*977+n*104729); };
+  const add=function(t,x,y,w,d,H,c){ out.push({t:t,x0:ox+x,y0:oy+y,x1:ox+x+w,y1:oy+y+d,H:H,c:c}); };
+  /* 랜드마크 블록 — 출근 지점 바로 위 블록은 그 구의 대표 랜드마크, 나머지는 14% 확률 */
+  const LMS=LANDMARKS[GUK], first=bx===0&&by===-1;
+  if(first||r(99)<0.14){
+    const L=first?LMS[0]:LMS[Math.floor(r(98)*LMS.length)];
+    add("lm",20,S0*0.28,S0-40,S0*0.64,80,0); out[0].img=L[0]; out[0].nm=L[1];
+  } else if(GUK==="suji"){
+    add("apt",14,18,120,54,130+r(1)*50,r(2));
+    add("apt",S0-134,S0-96,120,54,115+r(3)*60,r(4));
+    if(r(5)<0.55) add("shop",12,S0-56,96,44,34,r(6));
+  } else if(GUK==="giheung"){
+    if(r(1)<0.28) add("factory",18,50,S0-36,124,46+r(2)*16,r(3));
+    else {
+      for(let i=0;i<4;i++) add("shop",6+i*67,S0-62,60,52,36+r(10+i)*46,r(20+i));
+      if(r(2)<0.7) for(let i=0;i<3;i++) add("shop",16+i*86,14,76,50,42+r(30+i)*52,r(40+i));
+    }
+  } else {
+    if(r(1)<0.8) add("house",20+r(2)*50,22,58,42,24+r(3)*8,r(4));
+    if(r(5)<0.7) add("house",S0-88,S0-66,58,42,22+r(6)*8,r(7));
+    if(r(10)<0.4) add("house",S0-80,24,52,40,22+r(11)*8,r(12));
+    if(r(8)<0.6) add("green",26,S0*0.5-6,124,46,20,r(9));
+  }
+  const keep=out.filter(function(b){
+    const mx=(b.x0+b.x1)/2, my=(b.y0+b.y1)/2, rad=Math.max(b.x1-b.x0,b.y1-b.y0)/2;
+    if((S.hs||[]).some(function(h){ return Math.hypot(mx-h.x,my-h.y)<HS_R+rad+12; })) return false;   // 정비 거점은 비워 둔다
+    if((S.p27||[]).some(function(q){ return Math.hypot(mx-q.x,my-q.y)<rad+80; })) return false;      // 미래 사업 안내판 자리도
+    return true;
+  });
+  BC[key]=keep; return keep;
+}
+/* 건물에 막히기 — 바닥 사각형 밖으로 가장 가까운 쪽으로 밀어낸다 */
+function bldPush(o,r){
+  blockBuildings(Math.floor(o.x/P),Math.floor(o.y/P)).forEach(function(b){
+    if(o.x<=b.x0-r||o.x>=b.x1+r||o.y<=b.y0-r||o.y>=b.y1+r) return;
+    const dl=o.x-(b.x0-r), dr=b.x1+r-o.x, du=o.y-(b.y0-r), dd=b.y1+r-o.y, m=Math.min(dl,dr,du,dd);
+    if(m===dl) o.x=b.x0-r; else if(m===dr) o.x=b.x1+r; else if(m===du) o.y=b.y0-r; else o.y=b.y1+r;
+  });
+}
+function inBld(x,y){ return blockBuildings(Math.floor(x/P),Math.floor(y/P)).some(function(b){ return x>b.x0-12&&x<b.x1+12&&y>b.y0-12&&y<b.y1+12; }); }
+/* 블록 바닥 — 구마다 다르게 (월드 좌표, 도로를 그린 뒤) */
+function blockGround(x,y,w){
+  if(GUK==="suji"){
+    ctx.fillStyle="rgba(92,138,74,.55)"; ctx.fillRect(x,y,w,w);
+    ctx.fillStyle="rgba(95,95,95,.8)"; ctx.fillRect(x+w*0.52,y+w*0.08,w*0.42,w*0.36);       // 주차장
+    ctx.fillStyle="rgba(255,255,255,.55)"; for(let i=1;i<6;i++) ctx.fillRect(x+w*0.52+i*w*0.07,y+w*0.08,2,w*0.13);
+  } else if(GUK==="giheung"){
+    ctx.fillStyle="rgba(150,148,140,.6)"; ctx.fillRect(x,y,w,w);
+    ctx.fillStyle="rgba(0,0,0,.08)"; for(let i=24;i<w;i+=24){ ctx.fillRect(x+i,y,1,w); ctx.fillRect(x,y+i,w,1); }
+  } else {
+    ctx.fillStyle="rgba(122,160,74,.55)"; ctx.fillRect(x,y,w,w);                             // 논
+    ctx.fillStyle="rgba(60,90,30,.25)"; for(let i=8;i<w;i+=13) ctx.fillRect(x,y+i,w,3);
+    ctx.fillStyle="rgba(160,138,90,.85)"; ctx.fillRect(x+w*0.48,y,8,w); ctx.fillRect(x,y+w*0.62,w,8);   // 논두렁 길
+  }
+}
+const BLD_K=0.55;   // 위에서 내려다보는 시점 — 벽은 실제 높이의 55%만 보인다
+const BLD_SHOP=["#e8c39e","#c9d6df","#f2e2c4","#d5b8e0","#b8d8be","#f4b6a6"];
+const BLD_AWN=["#d64541","#3a7bd5","#2f9e5b","#e0b84a","#8e5cc4"];
+const BLD_ROOF=["#b5523b","#3d6aa8","#7a5230","#4f7f4a"];
+function drawBld(b,X0,Y0,X1,Y1,a){
+  const H=b.H*BLD_K, w=X1-X0, c=b.c;
+  ctx.save(); ctx.globalAlpha=a;
+  /* 그림이 있으면 그림으로 — 바닥 사각형 아래에 맞추고 비율은 유지. 상가는 색을 돌려 줄줄이 같지 않게 */
+  const im=IMG[b.img||"bld_"+b.t];
+  if(im){
+    const s=Math.min(w/im.naturalWidth,((Y1-Y0)+H)*(b.t==="apt"?0.95:1.25)/im.naturalHeight), dw=im.naturalWidth*s, dh=im.naturalHeight*s;
+    if(b.t==="shop") ctx.filter="hue-rotate("+Math.round(c*320)+"deg)";
+    ctx.fillStyle="rgba(0,0,0,.32)"; ctx.beginPath(); ctx.ellipse((X0+X1)/2+4,Y1-2,dw*0.52,8,0,0,Math.PI*2); ctx.fill();
+    ctx.drawImage(im,(X0+X1)/2-dw/2,Y1-dh,dw,dh);
+    if(b.nm){                                                   // 랜드마크 이름표
+      FONT=FONT||getComputedStyle(document.body).fontFamily;
+      ctx.filter="none"; ctx.font="800 12px "+FONT; const tw=ctx.measureText(b.nm).width+18, mx=(X0+X1)/2, my=Y1+12;
+      ctx.fillStyle="rgba(20,16,6,.85)"; ctx.beginPath(); ctx.roundRect?ctx.roundRect(mx-tw/2,my-10,tw,20,10):ctx.rect(mx-tw/2,my-10,tw,20); ctx.fill();
+      ctx.strokeStyle="#f2c45a"; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle="#f2c45a"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(b.nm,mx,my+0.5);
+    }
+    ctx.restore(); return;
+  }
+  ctx.fillStyle="rgba(0,0,0,.3)";                                        // 그림자 — 오른쪽 뒤로
+  ctx.beginPath(); ctx.moveTo(X1,Y1); ctx.lineTo(X1+H*0.32,Y1-H*0.22); ctx.lineTo(X1+H*0.32,Y0-H*0.22-H*0.5); ctx.lineTo(X1,Y0-H); ctx.closePath(); ctx.fill();
+  let wall="#d9d4c7", roof="#efece4";
+  if(b.t==="shop"){ wall=BLD_SHOP[Math.floor(c*BLD_SHOP.length)]; roof="#a5a5a0"; }
+  else if(b.t==="factory"){ wall="#b8bcc2"; roof="#8d939b"; }
+  else if(b.t==="house"){ wall="#f3e6cf"; roof=BLD_ROOF[Math.floor(c*BLD_ROOF.length)]; }
+  else if(b.t==="green"){ wall="rgba(235,245,250,.85)"; roof="rgba(250,252,255,.8)"; }
+  ctx.strokeStyle="#2b2b2b"; ctx.lineWidth=1.5;
+  ctx.fillStyle=wall; ctx.fillRect(X0,Y1-H,w,H); ctx.strokeRect(X0,Y1-H,w,H);   // 앞벽
+  ctx.fillStyle=roof; ctx.fillRect(X0,Y0-H,w,Y1-Y0); ctx.strokeRect(X0,Y0-H,w,Y1-Y0);  // 지붕
+  if(b.t==="apt"){
+    ctx.fillStyle=["#e07a5f","#3d85c6","#6aa84f","#f1c232"][Math.floor(c*4)]; ctx.fillRect(X0,Y1-H,5,H);
+    for(let y=Y1-H+7;y<Y1-8;y+=10){
+      ctx.fillStyle="rgba(0,0,0,.12)"; ctx.fillRect(X0+6,y+7,w-8,1.5);                  // 층마다 발코니 줄
+      for(let x=X0+10;x<X1-6;x+=11){ ctx.fillStyle=hash(x|0,y|0)<0.25?"#ffe9a0":"#8fb3d9"; ctx.fillRect(x,y,6,5); }
+    }
+    ctx.fillStyle="#cfcac0"; ctx.fillRect(X0+w*0.6,Y0-H+6,w*0.22,(Y1-Y0)*0.45); ctx.strokeRect(X0+w*0.6,Y0-H+6,w*0.22,(Y1-Y0)*0.45);
+  } else if(b.t==="shop"){
+    for(let y=Y1-H+8;y<Y1-36;y+=13) for(let x=X0+7;x<X1-6;x+=12){ ctx.fillStyle="#9cc3dd"; ctx.fillRect(x,y,7,7); }
+    ctx.fillStyle="#a8d0e6"; ctx.fillRect(X0+5,Y1-20,w-10,14);
+    for(let i=0;i<w;i+=8){ ctx.fillStyle=(i/8)%2?"#fff":BLD_AWN[Math.floor(c*BLD_AWN.length)]; ctx.fillRect(X0+i,Y1-28,Math.min(8,w-i),8); }
+    ctx.strokeRect(X0,Y1-28,w,8);
+  } else if(b.t==="factory"){
+    ctx.fillStyle="#7d838b"; const n=Math.max(3,Math.floor(w/34));
+    for(let i=0;i<n;i++){ const x=X0+i*w/n; ctx.beginPath(); ctx.moveTo(x,Y0-H+(Y1-Y0)); ctx.lineTo(x+w/n,Y0-H+(Y1-Y0)); ctx.lineTo(x+w/n,Y0-H+4); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle="#6b7078"; ctx.fillRect(X0+w*0.4,Y1-26,w*0.2,26); ctx.strokeRect(X0+w*0.4,Y1-26,w*0.2,26);
+    for(let x=X0+10;x<X1-10;x+=22){ if(x>X0+w*0.38&&x<X0+w*0.62) continue; ctx.fillStyle="#9cc3dd"; ctx.fillRect(x,Y1-H+10,12,7); }
+  } else if(b.t==="house"){
+    ctx.strokeStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.moveTo(X0,Y0-H+(Y1-Y0)/2); ctx.lineTo(X1,Y0-H+(Y1-Y0)/2); ctx.stroke();
+    ctx.fillStyle="#7a5230"; ctx.fillRect(X0+w*0.42,Y1-16,10,16);
+    ctx.fillStyle="#9cc3dd"; ctx.fillRect(X0+8,Y1-H+8,12,9); ctx.fillRect(X1-20,Y1-H+8,12,9);
+  } else if(b.t==="green"){
+    ctx.strokeStyle="rgba(120,140,150,.7)"; ctx.lineWidth=1;
+    for(let x=X0+10;x<X1;x+=12){ ctx.beginPath(); ctx.moveTo(x,Y0-H); ctx.lineTo(x,Y1-H); ctx.stroke(); }
+    ctx.fillStyle="rgba(120,180,90,.5)"; ctx.fillRect(X0+4,Y1-8,w-8,6);
+  }
+  ctx.restore();
+}
+const DECOS=["tree","pole","busstop","fence","manhole"];
+function decoList(){
+  const out=[], cell=165;
+  const c0=Math.floor((S.x-VW)/cell), c1=Math.floor((S.x+VW)/cell);
+  const r0=Math.floor((S.y-VH)/cell), r1=Math.floor((S.y+VH)/cell);
+  for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++){
+    const h=hash(c+9999,r+9999);
+    if(h>0.2) continue;                   /* 장식은 드문드문 — 위반물과 헷갈리지 않게 */
+    const x=c*cell+hash(c,r+1)*cell, y=r*cell+hash(c+1,r)*cell;
+    const DL=DECO_GU[GUK]||DECOS, k=DL[Math.floor(rnd(c*7919+7,r*104729+7)*DL.length)];
+    if(k==="manhole"){ if(!onRoad(x,y)) continue; }
+    else if(onRoad(x,y)) continue;
+    out.push({x:x,y:y,k:k});
+  }
+  return out;
+}
+
+/* ── 루프 ── */
+function tick(now){
+  raf=requestAnimationFrame(tick);
+  let dt=(now-last)/1000; last=now;
+  if(dt>0.08) dt=0.08;
+  if(hitstop>0){ hitstop-=dt; dt*=0.12; }
+  if(slowT>0){ slowT-=dt; dt*=0.3; }
+  if(running) step(dt);
+  draw();
+}
+
+function step(dt){
+  if(S.wipeIdx){ const W=S.wipeIdx; S.wipeIdx=null; E=E.filter(function(e){ if(W.indexOf(e)<0) return true; burst(e.x,e.y,"#9be89b",6); return false; }); }
+  if(S.wipe){ S.wipe=0; E.forEach(function(e){ burst(e.x,e.y,"#f2c45a",8); burst(e.x,e.y,FOE[e.k].pc,6); }); E=[]; }
+  if(!S.cleared) S.t-=dt;
+  if(hintT>0){ hintT-=dt; if(hintT<=0) $("foot").textContent=""; }
+  if(nfT>0){ nfT-=dt; if(nfT<=0) $("newfoe").hidden=true; }
+  else if(NFQ.length) showNew(NFQ.shift());
+  if(shake>0) shake=Math.max(0,shake-dt*34);
+  if(flashScreen>0) flashScreen-=dt*3.2;
+  if(hurtFx>0) hurtFx-=dt*2.2;
+  if(S.hurtT>0) S.hurtT-=dt;
+  if(S.graceT>0) S.graceT-=dt;
+  /* 1.5초 동안 아무것도 안 닿으면 쌓인 민원이 조금씩 처리된다 */
+  if(S.calmT>0) S.calmT-=dt; else if(S.hp>0) S.hp=Math.max(0,S.hp-1.3*dt);
+  if(S.comboT>0){ S.comboT-=dt; if(S.comboT<=0) S.combo=0; }
+  if(S.t<=0 && !S.cleared){ finish(!DAY, DAY?"overtime":""); return; }   // 근무일은 시간이 다 되면 야근
+  /* 구역 정비율 — 처리할수록 찬다. 중간 보스, 100%면 그날의 보스 */
+  if(DAY && !S.cleared){
+    const g=S.hsDone/S.hs.length;
+    if(S.midIdx<DAY.mids.length && g>=DAY.mids[S.midIdx][0]){ spawnBoss(DAY.mids[S.midIdx][1]); S.midIdx++; }
+    if(!S.finOn && S.hsDone>=S.hs.length){
+      S.finOn=1; spawnBoss(DAY.fin); E[E.length-1].fin=1; S.spawnMul*=0.6;   // 보스전엔 잡몹을 줄여 보스에 집중
+      hint("거점 정비 완료! 마지막으로 "+FOE[DAY.fin].nm+eul(FOE[DAY.fin].nm)+" 정리하세요",6);
+    }
+    /* 가까운 미정비 거점 주변에서 위반물이 쏟아진다 — 가면 바쁘고, 정비하면 조용해진다 */
+    S.hs.forEach(function(q){ if(q.awayT>0) q.awayT-=dt; });
+    const h=nearHS();
+    if(h && Math.hypot(h.x-S.x,h.y-S.y)<HS_R+260){
+      S.hsAcc+=dt;
+      const ev=Math.max(0.28,0.6-((GAME_SEC-S.t)*S.elRate+S.elBase)/1600);
+      while(S.hsAcc>ev){ S.hsAcc-=ev; if(E.length<120) spawn(h); }
+    }
+  }
+  /* 2027 미래 사업 안내판 — 가까이 가면 발견 */
+  (S.p27||[]).forEach(function(q){
+    if(q.f || Math.abs(q.x-S.x)>130 || Math.abs(q.y-S.y)>130) return;
+    q.f=1; S.p27New++;
+    const L=p27Load(); if(L.indexOf(q.nm)<0){ L.push(q.nm); try{ localStorage.setItem("uriguyeok_2027",JSON.stringify(L)); }catch(err){} }
+    NFQ.unshift({img:"ic_week",kick:"2027 용인 미래 사업 발견 · "+p27Load().length+"/"+P27_N,nm:q.nm,ds:q.loc+" · "+q.date});
+    pop(q.x,q.y-90,"미래 사업 발견!","#8ec9ff"); SFX.chime();
+  });
+  /* 긴급 출동 — 짧게 돌진(무적) 후 주변 일괄 정비 */
+  if(S.dashCd>0) S.dashCd-=dt;
+  if(S.dashT2>0){
+    S.dashT2-=dt; S.x+=S.ldx*640*dt; S.y+=S.ldy*640*dt;
+    if(Math.random()<0.8) DUST.push({x:S.x-S.ldx*10,y:S.y+3,r:3,t:0.35});
+    if(S.dashT2<=0){
+      FX.push({x:S.x,y:S.y,t:0.5,T:0.5,r0:20,r1:105,c:"255,120,90",hero:1}); shake=Math.max(shake,12); SFX.killBig(); poofFx(S.x,S.y+6,2.2); sparks(S.x,S.y,"#ffb199",10);
+      for(let i=E.length-1;i>=0;i--){ const e=E[i], F=FOE[e.k]; if(F.danger) continue; if(Math.hypot(e.x-S.x,e.y-S.y)<100+F.r*e.sc*0.5) hit(i,(F.boss?70:45)*S.w.dmg); }
+    }
+  }
+
+  const el=GAME_SEC-S.t;
+  if(bossIdx<BOSS_AT.length && el>=BOSS_AT[bossIdx]){ spawnBoss(BOSS_K[bossIdx]); bossIdx++; }
+  /* 돌발 미션 — 하루 중간쯤 한 번 "30초 안에 ○○ n개" */
+  if(DAY && DAY.mis && !S.misDone && el>=GAME_SEC*0.4){
+    S.misDone=1; S.mis={ks:DAY.mis.ks, nm:DAY.mis.nm, n:DAY.mis.n, got:0, t:30};
+    NFQ.unshift({img:"ic_mission",kick:"돌발 미션",nm:"30초 안에 "+DAY.mis.nm+" "+DAY.mis.n+"개 정비!",ds:"성공하면 민원 -30 · 실적 보너스"});
+    SFX.boss();
+  }
+  if(S.mis){
+    S.mis.t-=dt;
+    if(S.mis.got>=S.mis.n){
+      S.misOk=1; S.hp=Math.max(0,S.hp-30); S.xp+=Math.ceil(S.next*0.6); S.mis=null;
+      pop(S.x,S.y-80,"미션 성공! 민원 -30","#ffd84a"); flashScreen=0.8; SFX.win(); hint("돌발 미션 성공!",3);
+      if(S.xp>=S.next) levelUp();
+    } else if(S.mis.t<=0){ S.mis=null; hint("돌발 미션 실패 — 다음엔 더 빨리!",3); }
+    else hint("미션: "+S.mis.nm+" "+S.mis.got+"/"+S.mis.n+" · "+Math.ceil(S.mis.t)+"초",0.2);
+  }
+  const left=Math.ceil(S.t);
+  if(left<=30 && left%10===0 && left!==tickedAt){ tickedAt=left; SFX.tick(); }
+
+  let dx=0,dy=0;
+  if(keys.ArrowLeft||keys.a) dx-=1;
+  if(keys.ArrowRight||keys.d) dx+=1;
+  if(keys.ArrowUp||keys.w) dy-=1;
+  if(keys.ArrowDown||keys.s) dy+=1;
+  if(!dx&&!dy&&moving&&aim){ const L=Math.hypot(aim.x,aim.y); if(L>8){ dx=aim.x/L; dy=aim.y/L; } }
+  else if(dx||dy){ const L=Math.hypot(dx,dy); dx/=L; dy/=L; }
+  const sp=S.spd*(S.dashT>0?1.8:1);          // 기동정비반을 고르면 1초간 질주
+  S.x+=dx*sp*dt; S.y+=dy*sp*dt;
+  if(dx||dy){ S.ldx=dx; S.ldy=dy; }
+  bldPush(S,10);
+  if(S.dashT>0) S.dashT-=dt;
+  if(S.taken.move){ S.trail.unshift({x:S.x,y:S.y}); if(S.trail.length>132) S.trail.pop(); }
+  S.walking=!!(dx||dy); S.vx=dx; S.vy=dy;
+  /* 걸음 — 이동한 거리만큼 보폭이 진행된다. 빨라지면 발도 빨라진다 */
+  if(S.walking){
+    const before=Math.sin(S.phase);
+    S.phase+=S.spd*dt/19;
+    if((before<0)!==(Math.sin(S.phase)<0)) stepDust(S.x,S.y);
+    if(Math.abs(dx)>0.2){ const nf=dx<0?-1:1; if(nf!==S.face){ S.face=nf; S.turnT=0.14; } }
+  } else S.phase=0;
+  S.lean+=((S.walking?dx*0.13:0)-S.lean)*Math.min(1,dt*12);
+  if(S.turnT>0) S.turnT-=dt;
+  for(let i=DUST.length-1;i>=0;i--){ const d=DUST[i]; d.t-=dt; d.r+=dt*14; d.y-=dt*7; if(d.t<=0) DUST.splice(i,1); }
+
+  spawnAcc+=dt;
+  const every=Math.max(0.12,(0.62-(el*S.elRate+S.elBase)/1300))/S.spawnMul;   // 요일이 갈수록 출발점(base)과 상승 속도(rate)가 커진다
+  while(spawnAcc>every){ spawnAcc-=every; if(E.length<120) spawn(); }
+
+  for(let i=E.length-1;i>=0;i--){
+    const e=E[i], F=FOE[e.k];
+    /* 끝판왕 — 주기적으로 적치물을 쏟아내고, 절반 깎이면 무너지며 빨라진다 */
+    if(F.king){
+      e.sumT=(e.sumT===undefined?4:e.sumT)-dt;
+      if(e.sumT<=0){
+        e.sumT=e.rage?3.5:6;
+        ["bag","flyer","ban"].forEach(function(k){ const a=Math.random()*Math.PI*2; spawnAt(k,e.x+Math.cos(a)*64,e.y+Math.sin(a)*64); });
+        pop(e.x,e.y-120,"적치물이 쏟아진다!","#e06b58");
+      }
+      if(!e.rage && e.hp<e.mx*0.5){ e.rage=1; e.spd*=1.5; shake=14; hint("적치물이 무너지며 달려듭니다!",4); }
+    }
+    /* 제자리에 서 있는 1인 시위는 멀리 두고 왔으면 정리한다 — 안 그러면 쌓여서 자리만 차지한다 */
+    if(F.danger){
+      e.life-=dt;
+      if(e.life<=0){                       /* 기다리면 끝난다 — 1인 시위는 스스로 철수한다 */
+        if(Math.hypot(S.x-e.x,S.y-e.y)<320) pop(e.x,e.y,"시위 종료","#d8c2ec");
+        E.splice(i,1); continue;
+      }
+      if(Math.abs(S.x-e.x)+Math.abs(S.y-e.y)>1100){ E.splice(i,1); continue; }
+    }
+    if(e.flash>0) e.flash-=dt;
+    e.sp+=dt;
+    let still=false;
+    /* 현수막 트럭 — 빨간 경고선을 그린 뒤 돌진 */
+    if(e.k==="truck"){
+      e.chT=(e.chT===undefined?3.5:e.chT)-dt;
+      if(e.chT<=0 && !e.tele && !e.charge){ const L=Math.hypot(S.x-e.x,S.y-e.y)||1; e.cdx=(S.x-e.x)/L; e.cdy=(S.y-e.y)/L; e.tele=0.9; e.chT=5.5; }
+      if(e.tele>0){ e.tele-=dt; still=true; if(e.tele<=0){ e.tele=0; e.charge=0.7; SFX.boss(); } }
+      else if(e.charge>0){ e.charge-=dt; e.x+=e.cdx*e.spd*4*dt; e.y+=e.cdy*e.spd*4*dt; still=true; }
+    }
+    /* 입간판 — 잠깐 다가오다 자리를 잡고 길을 막는다 */
+    if(e.k==="sign"){ e.age=(e.age||0)+dt; if(e.age>3.2) still=true; }
+    if(!F.danger && !still){
+      const ax=S.x-e.x, ay=S.y-e.y, L=Math.hypot(ax,ay)||1;
+      e.x+=ax/L*e.spd*dt; e.y+=ay/L*e.spd*dt;
+    }
+    if(!F.danger && !F.king) bldPush(e,F.r*e.sc*0.5);
+    if(Math.hypot(S.x-e.x,S.y-e.y) < F.r*e.sc+12){
+      if(F.danger){
+        if(S.graceT>0) continue;
+        E.splice(i,1); S.protHit++;
+        if(!S.law){
+          S.graceT=1.6;
+          S.hearts--; shake=14; hurtFx=1; S.hurtT=0.5; SFX.danger();
+          burst(e.x,e.y,"#b07fd4",22); pop(e.x,e.y,"고소 위험","#d8a8f0");
+          hint("1인 시위 현수막에 손대면 고소당합니다. 법률지원을 받으세요",4);
+          if(S.hearts<=0){ finish(false,"defendant"); return; }
+        } else { pop(e.x,e.y,"법률지원","#7fd4a8"); burst(e.x,e.y,"#7fd4a8",14); }
+        continue;
+      }
+      const before=S.hp;
+      if(S.dashT2>0) continue;                                   // 긴급 출동 중엔 무적
+      S.hp += (F.boss?20*(DAY?DAY.bossDmg:1):8.5)*S.hurtMul*dt; S.calmT=1.5;
+      if(Math.floor(S.hp/10)>Math.floor(before/10)){ shake=Math.max(shake,5); hurtFx=Math.max(hurtFx,.5); S.hurtT=0.4; SFX.hurt(); }
+      if(S.hp>=S.maxhp){ finish(false,"mayor"); return; }
+    }
+  }
+
+  S.w.auraT-=dt;
+  if(S.w.auraT<=0){
+    S.w.auraT=0.65;
+    FX.push({x:S.x,y:S.y,t:0.35,ring:S.w.auraR});
+    for(let i=E.length-1;i>=0;i--){
+      if(FOE[E[i].k].danger) continue;
+      if(Math.hypot(S.x-E[i].x,S.y-E[i].y) < S.w.auraR) hit(i,3.4*S.w.dmg);
+    }
+  }
+
+  /* 행정대집행 — 주기마다 화면 안 위반물을 한꺼번에 철거(1인 시위는 제외) */
+  if(S.execEvery){
+    /* 충전만 한다 — 집행은 execFire(버튼·E키). 연출: ① 예고 1.5초 → ② 철거선 2.5초 → ③ 집행 완료 */
+    if(!S.exSw && S.execT>0){ S.execT-=dt; if(S.execT<=0){ SFX.chime(); pop(S.x,S.y-70,"행정대집행 준비 완료!","#ffd84a");
+      if(!S.exTip){ S.exTip=1; hint("오른쪽 아래 행정대집행 버튼 — 위반물이 몰렸을 때 누르세요",5); } } }
+  }
+  if(S.exSw){
+    const X=S.exSw, hw=VW/(2*ZOOM), hh=VH/(2*ZOOM);
+    X.t+=dt;
+    if(X.t>=X.warn){
+      const p=Math.min(1,(X.t-X.warn)/X.dur), lx=S.x-hw-40+p*(2*hw+80);   // 철거선 위치(왼쪽 → 오른쪽)
+      X.lx=lx;
+      for(let i=E.length-1;i>=0;i--){
+        const e=E[i], F=FOE[e.k];
+        if(F.danger || e.exId===X.id || Math.abs(e.y-S.y)>hh+20 || e.x>lx || e.x<lx-60) continue;
+        e.exId=X.id; X.n++; poofFx(e.x,e.y,1.2); papers(e.x,e.y,"#e0b84a",3); shake=Math.max(shake,5);
+        hit(i,(F.boss?60:40)*S.w.dmg*(S.evo.crane?1.5:1)*(X.ok?1.3:1));
+      }
+      if(p>=1){
+        if(X.n){ pop(S.x,S.y-60,"집행 완료 "+X.n+"건","#ffd84a"); SFX.killBig(); flashScreen=0.5; }
+        S.exSw=null;
+      }
+    }
+  }
+
+  /* 과태료 경고판 — 2초마다 주변 위반물에 과태료 부과(붉은 파동) */
+  FINES.forEach(function(f){
+    f.t-=dt; if(f.t>0) return; f.t=1.4;
+    if(Math.abs(f.x-S.x)>420||Math.abs(f.y-S.y)>520) return;          // 멀리 두고 온 건 쉰다
+    let n=0;
+    for(let i=E.length-1;i>=0;i--){
+      if(FOE[E[i].k].danger || Math.hypot(f.x-E[i].x,f.y-E[i].y)>FINE_R) continue;
+      if(n<3){ const m=(LAW[E[i].k]||"").match(/과태료 (\d+만 원)/);      // 고지서가 날아가 붙고, 금액 도장이 남는다
+        papers(f.x,f.y-30,"#e06b58",2,{x:E[i].x,y:E[i].y-10});
+        stampFx(E[i].x,E[i].y,m?"과태료 "+m[1]:"과태료 고지",'#c0392b',1.8,13); }
+      hit(i,10*S.w.dmg); n++;
+    }
+    FX.push({x:f.x,y:f.y,t:1.8,T:1.8,r0:12,r1:FINE_R,c:"224,107,88"});
+    if(n){ pop(f.x,f.y-58,"과태료 고지서 "+n+"장 발부","#ff9a8a");
+      if(!S.fineTip){ S.fineTip=1; hint("과태료 경고판: 주변 위반물에 고지서를 붙여 계속 약하게 만듭니다",3.5); } }
+  });
+  /* 시정명령 게시판 — 1.8초마다 큰 위반물(없으면 가장 가까운 위반물)에 명령서를 날린다 */
+  ORDERS.forEach(function(o){
+    o.t-=dt; if(o.t>0) return; o.t=1.8;
+    let best=null, bd=260, any=null, ad=260;
+    E.forEach(function(e){ if(FOE[e.k].danger) return; const d=Math.hypot(o.x-e.x,o.y-e.y); if(d<ad){ ad=d; any=e; } if(FOE[e.k].hp>=11 && d<bd){ bd=d; best=e; } });
+    best=best||any;
+    if(!best) return;
+    const a=Math.atan2(best.y-(o.y-40),best.x-o.x);
+    B.push({x:o.x,y:o.y-40,vx:Math.cos(a)*300,vy:Math.sin(a)*300,life:1.4,dmg:12*S.w.dmg,rot:0,kind:"order"});
+  });
+
+  /* 수거함 — 1.4초마다 주변 쓰레기를 빨아들여 정리(초록 소용돌이) */
+  BINS.forEach(function(b){
+    b.t=(b.t||0)-dt; if(b.t>0) return; b.t=1.4;
+    if(Math.abs(b.x-S.x)>420||Math.abs(b.y-S.y)>520) return;
+    let n=0;
+    for(let i=E.length-1;i>=0;i--){ const e=E[i], F=FOE[e.k]; if(F.danger||F.boss) continue; const d=Math.hypot(b.x-e.x,b.y-e.y); if(d>125) continue;
+      papers(e.x,e.y,"#d8dccf",2,{x:b.x,y:b.y-14});
+      e.x+=(b.x-e.x)*0.35; e.y+=(b.y-e.y)*0.35; hit(i,8*S.w.dmg); n++; }
+    if(n){ FX.push({x:b.x,y:b.y,t:0.45,T:0.45,r0:125,r1:12,c:"79,174,122"}); swirlFx(b.x,b.y);
+      b.popT=(b.popT||0)-1.4; if(b.popT<=0){ b.popT=4.2; pop(b.x,b.y-46,"꿀꺽!","#9be89b"); } }
+  });
+  /* CCTV — 1초마다 가장 가까운 위반에 단속 빔 */
+  CCTVS.forEach(function(c){
+    c.t=(c.t||0)-dt; if(c.t>0) return; c.t=1;
+    let best=-1, bd=230;
+    for(let i=0;i<E.length;i++){ if(FOE[E[i].k].danger) continue; const d=Math.hypot(c.x-E[i].x,c.y-E[i].y); if(d<bd){ bd=d; best=i; } }
+    if(best<0) return;
+    FX.push({beam:1,x:c.x,y:c.y-20,x1:E[best].x,y1:E[best].y-12,t:0.6,T:0.6}); starFx(E[best].x,E[best].y);
+    c.popT=(c.popT||0)-1; if(c.popT<=0){ c.popT=3; pop(c.x,c.y-40,"찰칵!","#8ec9ff"); }
+    hit(best,9*S.w.dmg);
+  });
+  /* 응대 매뉴얼 — 4초마다 주인공 둘레 응대 파동 */
+  if(S.taken.man){
+    S.manT=(S.manT===undefined?2:S.manT)-dt;
+    if(S.manT<=0){ S.manT=4;
+      FX.push({x:S.x,y:S.y,t:1.5,T:1.5,r0:20,r1:125,c:"127,209,127",hero:1});
+      bubbleFx(S.x,S.y);
+      for(let i=E.length-1;i>=0;i--){ const e=E[i]; if(FOE[e.k].danger) continue; const d=Math.hypot(e.x-S.x,e.y-S.y)||1;
+        if(d<125){ if(!FOE[e.k].boss){ e.x+=(e.x-S.x)/d*45; e.y+=(e.y-S.y)/d*45; } hit(i,6*S.taken.man*S.w.dmg); } }   // 밀려나며 정리
+    }
+  }
+  /* 주민 신고 앱 — 2.5초마다 제보 핀 꽂힌 위반을 자동 공격 */
+  if(S.taken.app){
+    S.appT=(S.appT===undefined?1:S.appT)-dt;
+    if(S.appT<=0){ S.appT=2.5;
+      for(let i=E.length-1;i>=0;i--){ const e=E[i]; if(!e.rep) continue; boltFx(e.x,e.y); stampFx(e.x,e.y-10,"신고","#1e88e5"); hit(i,12*S.w.dmg); }
+    }
+  }
+  /* 기동정비반 — 지나간 자리(잔상)에 닿은 위반물이 정리된다 */
+  if(S.taken.move && S.trail.length>6){   /* 잔상 3배 길이 — 멈춘 뒤에도 잠시 남는다 */
+    S.mvT=(S.mvT||0)-dt;
+    if(S.mvT<=0){ S.mvT=0.3;
+      for(let j=6;j<S.trail.length;j+=18){ const t=S.trail[j]; if(Math.hypot(t.x-S.x,t.y-S.y)<20) continue; sparks(t.x,t.y,"#ffd84a",3);
+        for(let i=E.length-1;i>=0;i--){ const e=E[i]; if(FOE[e.k].danger) continue; if(Math.hypot(e.x-t.x,e.y-t.y)<36) hit(i,4*S.taken.move*S.w.dmg); } }
+    }
+  }
+
+  S.w.gyeT-=dt;
+  if(S.w.gyeT<=0){
+    S.w.gyeT=1.1;
+    const tg=nearest(S.w.gye+1);
+    if(tg.length) SFX.shoot();
+    tg.forEach(function(e){
+      const a=Math.atan2(e.y-S.y,e.x-S.x);
+      B.push({x:S.x,y:S.y-14,vx:Math.cos(a)*320,vy:Math.sin(a)*320,life:1.5,dmg:4.2*S.w.dmg,rot:Math.random()*6});
+    });
+  }
+
+  for(let c=0;c<S.crew;c++){
+    const a=(performance.now()/900)+(c/S.crew)*Math.PI*2;
+    const cx=S.x+Math.cos(a)*50, cy=S.y+Math.sin(a)*50;
+    for(let i=E.length-1;i>=0;i--){
+      if(FOE[E[i].k].danger) continue;
+      if(Math.hypot(cx-E[i].x,cy-E[i].y)<24) hit(i,22*S.w.dmg*dt);
+    }
+  }
+
+  for(let i=B.length-1;i>=0;i--){
+    const b=B[i];
+    b.x+=b.vx*dt; b.y+=b.vy*dt; b.life-=dt; b.rot=Math.sin(b.life*14)*0.25;   // 빙글빙글 돌지 않게 — 글씨가 읽히도록
+    if(b.life<=0){ B.splice(i,1); continue; }
+    for(let j=E.length-1;j>=0;j--){
+      if(FOE[E[j].k].danger) continue;
+      if(Math.hypot(b.x-E[j].x,b.y-E[j].y) < FOE[E[j].k].r*E[j].sc+5){
+        if(S.gyePopT<=0){ S.gyePopT=2.5; pop(E[j].x,E[j].y-24,S.taken.fine?"과태료!":"계도!",S.taken.fine?"#ff9a8a":"#ffd08a"); }
+        const bx=b.x, by=b.y, bomb=S.evo.bomb && !b.kind, bd=b.dmg;
+        hit(j,b.dmg); B.splice(i,1);
+        if(b.kind==="order"){ stampFx(bx,by,"명령","#2f6fd1"); papers(bx,by,"#eef4fb",4); }
+        if(bomb){                                                   // 고지서 폭탄 — 맞은 자리 주변까지
+          FX.push({x:bx,y:by,t:0.35,T:0.35,r0:6,r1:52,c:"224,107,88"}); poofFx(bx,by,1.4); papers(bx,by,"#e06b58",6);
+          for(let q=E.length-1;q>=0;q--){ const o=E[q]; if(!FOE[o.k].danger && Math.hypot(o.x-bx,o.y-by)<52) hit(q,bd*0.7); }
+        }
+        break;
+      }
+    }
+  }
+
+  for(let i=G.length-1;i>=0;i--){
+    const g=G[i], d=Math.hypot(S.x-g.x,S.y-g.y);
+    if(d<S.magnet||g.pull){ const a=Math.atan2(S.y-g.y,S.x-g.x), v=g.pull?520:260; g.x+=Math.cos(a)*v*dt; g.y+=Math.sin(a)*v*dt; }
+    if(d<17){
+      S.xp+=g.v*S.xpMul; SFX.gem(S.combo); G.splice(i,1);
+      if(S.docPopT<=0){ S.docPopT=1.2; pop(S.x+14,S.y-48,"실적 +"+Math.round(g.v*S.xpMul),"#8ec9ff"); }
+      if(S.xp>=S.next) levelUp();
+    }
+  }
+
+  for(let i=PT.length-1;i>=0;i--){
+    const p=PT[i];
+    if(p.to){ p.x+=(p.to.x-p.x)*Math.min(1,dt*7); p.y+=(p.to.y-p.y)*Math.min(1,dt*7); p.rot+=p.vr*dt; p.t-=dt; if(p.t<=0) PT.splice(i,1); continue; }
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=0.93; p.vy=p.vy*0.93+(p.k==="paper"?90:p.k==="spark"?0:260)*dt; p.t-=dt;
+    if(p.rot!==undefined) p.rot+=p.vr*dt;
+    if(p.t<=0) PT.splice(i,1);
+  }
+  for(let i=POP.length-1;i>=0;i--){ POP[i].t-=dt; POP[i].y-=34*dt; if(POP[i].t<=0) POP.splice(i,1); }
+  for(let i=FX.length-1;i>=0;i--){ FX[i].t-=dt; if(FX[i].t<=0) FX.splice(i,1); }
+  if(S.pickT>0) S.pickT-=dt;
+  for(let c=0;c<S.crewJoin.length;c++) if(S.crewJoin[c]>0) S.crewJoin[c]=Math.max(0,S.crewJoin[c]-dt/0.9);
+  if(S.gyePopT>0) S.gyePopT-=dt;
+  if(S.repPopT>0) S.repPopT-=dt;
+  if(S.docPopT>0) S.docPopT-=dt;
+  /* 주민 신고 앱 — 주기적으로 화면 안 위반 하나에 '주민 제보' 핀이 꽂힌다. 처리하면 서류가 2배 */
+  if(S.taken.app){
+    S.repT=(S.repT||0)-dt;
+    if(S.repT<=0){ S.repT=Math.max(2.5,6.5-S.taken.app); reportOne(); }
+  }
+  hud();
+}
+
+/* ── 공격 효과 도구 — 그림(fx_*)이 있으면 그림, 없으면 캔버스로 그린다 ── */
+function papers(x,y,c,n,to){                                   // 종잇조각 — to가 있으면 그쪽으로 빨려 간다
+  if(PT.length>260) return;                                   // 입자 상한 — 오래된 폰도 버티게
+  for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, v=60+Math.random()*160;
+    PT.push({k:"paper",x:x,y:y-10,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,t:0.45+Math.random()*0.35,c:c,s:4+Math.random()*3,rot:Math.random()*6,vr:(Math.random()-.5)*16,to:to||null}); }
+}
+function sparks(x,y,c,n){ if(PT.length>260) return; for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, v=80+Math.random()*120; PT.push({k:"spark",x:x,y:y-8,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0.25+Math.random()*0.2,c:c,s:6}); } }
+function stampFx(x,y,txt,c,T,fs){ FX.push({stamp:txt,x:x,y:y-22,t:T||0.6,T:T||0.6,c:c,fs:fs||10,rot:(Math.random()-.5)*0.5}); }
+function boltFx(x,y){ FX.push({bolt:1,x:x,y:y,t:0.3,T:0.3,seed:Math.random()*1000}); }
+function poofFx(x,y,s){ FX.push({poof:1,x:x,y:y,t:0.35,T:0.35,s:s||1}); }
+function swirlFx(x,y){ FX.push({swirl:1,x:x,y:y,t:0.6,T:0.6}); }
+function starFx(x,y){ FX.push({star:1,x:x,y:y,t:0.75,T:0.75}); }
+function bubbleFx(x,y){ for(let i=0;i<4;i++){ const a=i*1.57+Math.random()*0.6; FX.push({bub:1,x:x,y:y-30,vx:Math.cos(a)*120,vy:Math.sin(a)*90-30,t:2.1,T:2.1}); } }
+function burst(x,y,c,n){
+  if(PT.length>300) n=Math.min(n,3);
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, v=50+Math.random()*170;
+    PT.push({x:x,y:y-10,vx:Math.cos(a)*v,vy:Math.sin(a)*v-70,t:0.3+Math.random()*0.4,c:c,s:2+Math.random()*3.5});
+  }
+}
+function pop(x,y,txt,c){ POP.push({x:x,y:y-18,txt:txt,c:c,t:0.8}); }
+
+function hit(i,d){
+  const e=E[i]; if(FOE[e.k].hp>=11) d*=S.bigMul;
+  if(FOE[e.k].king && !S.taken.order){
+    d*=0.4;
+    if(!S.kingWarn){ S.kingWarn=1; hint("시정명령 없이는 잘 안 치워집니다 · 레벨업에서 시정명령!",6); }
+  }
+  e.hp-=d; e.flash=0.09;
+  if(e.hp<=0){
+    const F=FOE[e.k];
+    if(F.boss){
+      for(let j=0;j<7;j++) G.push({x:e.x+(Math.random()-.5)*50,y:e.y+(Math.random()-.5)*50,v:Math.round(F.xp/7)});
+      burst(e.x,e.y,F.pc,60); shake=20; flashScreen=1; SFX.killBig(); SFX.win();
+      pop(e.x,e.y,F.king?"끝판왕 정리!":F.nm+" 정리","#e0b84a");
+      if(F.king){ S.kingDown=1; hitstop=0.25; burst(e.x,e.y,"#f2c45a",80); }
+      if(e.k==="truck"||F.king) bgm("bgm_main");
+      if(e.fin && DAY && !S.cleared) S.clearNext=1;
+    } else if(e.elite){
+      for(let j=0;j<4;j++) G.push({x:e.x+(Math.random()-.5)*36,y:e.y+(Math.random()-.5)*36,v:Math.max(2,Math.round(F.xp*1.5))});
+      burst(e.x,e.y,"#e0b84a",26); burst(e.x,e.y,F.pc,14);
+      shake=Math.max(shake,9); hitstop=Math.max(hitstop,0.06); SFX.killBig();
+      pop(e.x,e.y-14,e.elite.nm+" 정리!","#f2c45a");
+    } else {
+      G.push({x:e.x,y:e.y,v:e.mini?1:F.xp}); poofFx(e.x,e.y,F.xp>=4?1.3:0.8);
+      if(!S.docTip && !TUT2){ S.docTip=1; TUT2=1; NFQ.unshift({img:"doc",kick:"실적",nm:"처리 보고서가 나왔다",ds:"주우면 실적이 쌓이고, 다 차면 결재 → 새 행정수단"}); }
+      burst(e.x,e.y,F.pc,8+F.xp*3);
+      shake=Math.max(shake,3+F.xp);
+      hitstop=Math.max(hitstop, F.xp>=4?0.045:0.018);
+      if(F.xp>=4) SFX.killBig(); else SFX.kill();
+    }
+    S.combo++; S.comboT=2.2;
+    const gain=(F.king?1500:F.boss?400:e.elite?120:10)+Math.min(S.combo,15)*2;
+    S.score+=gain;
+    /* 연속 처리 보상 — 10·25·50·100연속마다 실적 보너스 + 민원 감소 */
+    if([10,25,50,100,200].indexOf(S.combo)>=0){
+      const bx=Math.ceil(S.combo/5); S.xp+=bx; S.hp=Math.max(0,S.hp-S.combo/5);
+      pop(S.x,S.y-62, S.combo+"연속! 실적 +"+bx, "#ffd84a"); FX.push({x:S.x,y:S.y,t:0.5,T:0.5,r0:20,r1:90,c:"255,216,74",hero:1}); SFX.chime();
+    }
+    S.cl[e.k]=(S.cl[e.k]||0)+1; if(e.elite) S.el[e.elite.nm]=1;
+    if(S.hs && !F.boss) for(let q=0;q<S.hs.length;q++){ const h=S.hs[q]; if(!h.done && Math.hypot(e.x-h.x,e.y-h.y)<HS_R+20){
+      if(Math.hypot(S.x-h.x,S.y-h.y)<HS_R+30){ h.got++; if(h.got>=h.need) cleanHS(h); }      // 담당자가 현장에 있어야 정비로 인정
+      else if(!(h.awayT>0)){ h.awayT=3; pop(S.x,S.y-70,"거점 안에 들어가야 정비 인정!","#ffb15a"); }
+      break; } }
+    /* 전단은 맞으면 작은 전단 2장으로 흩어진다 */
+    if(e.k==="flyer" && !e.mini) for(let q=0;q<2;q++){ spawnAt("flyer",e.x+(q?12:-12),e.y+(Math.random()-.5)*14); const m=E[E.length-1]; m.mini=1; m.sc=0.62; m.hp=m.mx=1.4; m.spd*=1.25; }
+    if(S.mis && S.mis.ks.indexOf(e.k)>=0) S.mis.got++;
+    if(e.rep){ G.push({x:e.x+10,y:e.y-6,v:Math.max(1,F.xp)}); if(!(S.repPopT>0)){ S.repPopT=2.5; pop(e.x,e.y-30,"제보 처리! 서류 2배","#8ec9ff"); } }
+    E.splice(i,1); S.kills++;
+    if(S.clearNext){ S.clearNext=0; dayClear(); }
+  }
+}
+function nearest(n){
+  const l=E.filter(function(e){ return !FOE[e.k].danger; });
+  l.sort(function(a,b){ return Math.hypot(S.x-a.x,S.y-a.y)-Math.hypot(S.x-b.x,S.y-b.y); });
+  return l.slice(0,n);
+}
+
+/* ── 레벨업 ── */
+function levelUp(){
+  S.xp-=S.next; S.lvl++; S.next=Math.round(S.next*1.25+3);
+  running=false; flashScreen=1; shake=8; SFX.level();
+  const avail=UPS.filter(function(u){ return !u.evo && (S.taken[u.id]||0)<u.max && (!DAY || !DAY.ups || DAY.ups.indexOf(u.id)>=0); });
+  const pick=[];
+  while(pick.length<3 && avail.length) pick.push(avail.splice(Math.random()*avail.length|0,1)[0]);
+  if(S.hearts<3 && !S.law && !pick.some(function(u){ return u.id==="law"; })){
+    const lw=UPS.filter(function(u){ return u.id==="law"; })[0];
+    if(lw){ pick.pop(); pick.unshift(lw); }   /* 고소당해 봤으면 해법을 맨 앞에 보여준다 */
+  }
+  if(!S.taken.order && E.some(function(e){ return FOE[e.k].king; }) && !pick.some(function(u){ return u.id==="order"; })){
+    const od=UPS.filter(function(u){ return u.id==="order"; })[0];
+    if(od){ pick.pop(); pick.unshift(od); }   /* 끝판왕 앞에서는 시정명령을 꼭 보여준다 */
+  }
+  /* 진화 — 조건을 갖추면 맨 앞에 금색 카드로 나온다 */
+  const ev=UPS.filter(function(u){ return u.evo && !S.taken[u.id] && u.req(); })[0];
+  if(ev){ pick.pop(); pick.unshift(ev); }
+  $("lvK").textContent="실적 결재 완료 · LEVEL "+S.lvl;
+  const box=$("opts"); box.innerHTML="";
+  pick.forEach(function(u){
+    const lv=S.taken[u.id]||0;
+    const b=document.createElement("button");
+    b.type="button"; b.className="opt"+(u.evo?" evo":"");
+    let need=(u.id==="law" && S.hearts<3) ? " <span style='color:var(--prot);font-size:.68rem;font-weight:700'>지금 필요</span>" : "";
+    /* 적법절차: 계도(기본) → 시정명령 → 대집행. 순서를 건너뛰면 카드에 미리 경고한다 */
+    if(u.id==="order"&&!lv) need+=" <span class='tg ok'>적법절차 2단계</span>"+(E.some(function(e){ return FOE[e.k].king; })?" <span style='color:var(--prot);font-size:.68rem;font-weight:700'>지금 필요</span>":"");
+    if(u.id==="exec"&&!lv) need+=S.taken.order?" <span class='tg ok'>적법절차 3단계</span>":" <span class='tg bad'>⚠ 시정명령 먼저</span>";
+    b.innerHTML=icon(u.ic)+"<div><b>"+esc(u.n)+need+(lv?" <span style='color:var(--ink2);font-weight:400'>Lv"+(lv+1)+"</span>":"")
+      +"</b><s>"+esc(u.e(lv))+"</s><u>"+esc(u.w)+"</u></div>";
+    b.addEventListener("click",function(){
+      u.up(S); S.taken[u.id]=lv+1; SFX.chime(); applyFx(u,lv);
+      if(u.id==="order"&&!lv) NFQ.push({img:"notice",kick:"적법절차 2/3",nm:"시정명령 발부",ds:"이제 따르지 않으면 대집행할 수 있다"});
+      if(u.id==="exec"&&!lv){
+        if(S.taken.order){ S.procOk=1; S.w.dmg*=1.25; S.hp=Math.max(0,S.hp-30);
+          NFQ.push({img:"notice",kick:"적법절차 완성",nm:"계도 → 시정명령 → 대집행",ds:"절차를 지켰다 · 위력 +25% · 민원 -30"}); }
+        else { S.procBad=1; S.hp=Math.min(S.maxhp-1,S.hp+30); S.hurtT=0.6; hurtFx=1;
+          NFQ.push({img:"end_court",kick:"절차 하자",bad:1,nm:"시정명령 없이 철거했다",ds:"위법 소지 · 손해배상 청구 민원 +30"}); }
+      }
+      $("lvup").hidden=true; running=true; last=performance.now(); hud();
+    });
+    box.appendChild(b);
+  });
+  $("lvup").hidden=false;
+  if(box.firstChild) box.firstChild.focus();
+}
+
+/* ── 고른 카드가 바로 눈에 보이게 ──────────────────────────────
+   1) 화면 가운데 '적용' 배너  2) 상단 칩이 3초간 빛남  3) 카드별 즉시 연출
+   계속 남는 변화(정비 반경 굵기, 빨간 고지서, 방패, 잔상, '명령' 딱지, 대집행 게이지)는 draw()에서 그린다 */
+let apTO=0;
+function applyFx(u,lv){
+  const a=$("applied");
+  $("apIc").innerHTML=icon(u.ic); $("apName").textContent=u.n+(lv?" Lv"+(lv+1):""); $("apEff").textContent=u.e(lv);
+  a.hidden=false; a.classList.remove("go"); void a.offsetWidth; a.classList.add("go");
+  clearTimeout(apTO); apTO=setTimeout(function(){ a.hidden=true; },1900);
+  S.pickId=u.id; S.pickT=3;
+  const ring=function(x,y,r0,r1,c,T,hero){ FX.push({x:x,y:y,t:T,T:T,r0:r0,r1:r1,c:c,hero:hero}); };
+  switch(u.id){
+    case "gye":  S.w.gyeT=0; break;
+    case "rad":  ring(0,0,S.w.auraR/1.18,S.w.auraR,"240,140,46",1.1,1); ring(0,0,S.w.auraR/1.18,S.w.auraR,"240,140,46",0.7,1); break;
+    case "fine": ring(0,0,20,220,"224,107,88",0.8,1); shake=10;
+                 FINES.slice(-1).forEach(function(f){ ring(f.x,f.y,8,FINE_R,"224,107,88",1.2); ring(f.x,f.y,8,60,"224,107,88",0.7); }); break;
+    case "order":
+      ORDERS.slice(-1).forEach(function(o){ ring(o.x,o.y,8,80,"100,181,246",1.2); ring(o.x,o.y,8,50,"100,181,246",0.7); });
+      E.forEach(function(e){ if(FOE[e.k].hp>=11) ring(e.x,e.y,10,FOE[e.k].r+20,"100,181,246",0.8); }); break;
+    case "bin":  BINS.slice(-2).forEach(function(b){ ring(b.x,b.y,8,b.r,"79,174,122",1.2); ring(b.x,b.y,8,60,"79,174,122",0.7); }); break;
+    case "cctv": CCTVS.slice(-1).forEach(function(c){ ring(c.x,c.y,8,70,"100,181,246",1.2); });
+                 ring(0,0,S.magnet/1.4,S.magnet,"100,181,246",1.2,1); break;
+    case "app":  G.forEach(function(g){ g.pull=1; });
+                 ring(0,0,10,140,"100,181,246",1.0,1); ring(0,0,10,140,"100,181,246",0.6,1);
+                 pop(S.x,S.y+44,"주민 신고 앱 개통! 서류 +30%","#8ec9ff");
+                 reportOne(); reportOne(); reportOne(); S.repT=2; break;
+    case "law":  ring(0,0,20,46,"127,182,212",1.2,1); ring(0,0,20,46,"127,182,212",0.8,1); break;
+    case "man":  ring(0,0,20,120,"127,209,127",0.9,1); ring(0,0,20,120,"127,209,127",1.4,1);
+                 pop(S.x,S.y+44,"매뉴얼대로 응대! 민원 -15","#9be89b"); pop(S.x,S.y+60,"민원 한계 +20","#9be89b");   // 배너와 안 겹치게 발밑에
+                 for(let q=0;q<10;q++) PT.push({x:S.x,y:S.y-30,vx:(Math.random()-.5)*160,vy:-60-Math.random()*120,t:0.6+Math.random()*0.4,c:"#9be89b",s:3+Math.random()*3});
+                 $("hp").parentElement.classList.add("glow"); $("hpTxt").style.cssText="color:#9be89b;font-weight:700";
+                 setTimeout(function(){ $("hp").parentElement.classList.remove("glow"); $("hpTxt").style.cssText=""; },2500); break;
+    case "move": ring(0,0,10,90,"224,184,74",0.6,1); S.dashT=1; shake=6; pop(S.x,S.y-70,"기동 출동! 이동 +12%","#ffd84a"); break;
+    case "crew": ring(0,0,40,60,"184,216,74",1.0,1); pop(S.x,S.y-70,"계도요원 합류!","#cde86a"); break;
+  }
+}
+function reportOne(){
+  const hw=VW/(2*ZOOM), hh=VH/(2*ZOOM);
+  const L=E.filter(function(e){ return !e.rep && !FOE[e.k].danger && Math.abs(e.x-S.x)<hw-10 && Math.abs(e.y-S.y)<hh-10; });
+  if(!L.length) return;
+  const e=L[(Math.random()*L.length)|0]; e.rep=1;
+  FX.push({x:e.x,y:e.y,t:0.8,T:0.8,r0:6,r1:40,c:"100,181,246"});
+  SFX.gem(3);
+}
+function nearHS(){ let b=null, bd=1e9; (S.hs||[]).forEach(function(h){ if(h.done) return; const d=Math.hypot(h.x-S.x,h.y-S.y); if(d<bd){ bd=d; b=h; } }); return b; }
+function cleanHS(h){
+  h.done=1; S.hsDone++;
+  for(let q=0;q<5;q++) FX.push({x:h.x,y:h.y,t:0.5+q*0.18,T:0.5+q*0.18,r0:10,r1:HS_R+q*25,c:"127,209,127"});
+  burst(h.x,h.y,"#9be89b",40); burst(h.x,h.y,"#ffd84a",24); flashScreen=0.6; shake=Math.max(shake,10); SFX.win();
+  pop(h.x,h.y-70,h.nm+" 정비 완료!","#9be89b");
+  for(let i=E.length-1;i>=0;i--){ const e=E[i], F=FOE[e.k]; if(!F.boss && !F.danger && Math.hypot(e.x-h.x,e.y-h.y)<HS_R) S.wipeIdx=(S.wipeIdx||[]).concat([e]); }
+  if(S.hsDone<S.hs.length) NFQ.unshift({img:"bin",kick:"거점 "+S.hsDone+"/"+S.hs.length+" 정비",nm:h.nm+" — 깨끗해졌다",ds:"화살표를 따라 다음 거점으로"});
+}
+/* 클리어 — 슬로모션 → 위반물 일괄 소멸 → '구역 정비 완료' 도장 → 결과 */
+function dayClear(){
+  S.cleared=1; slowT=1.2; flashScreen=1; shake=18; hitstop=0;
+  S.spawnMul=0; S.hurtMul=0; S.mis=null;
+  S.wipe=1;   // 위반물 일괄 소멸은 다음 프레임 시작에 — 지금 도는 반복문(E 인덱스)을 깨지 않게
+  pop(S.x,S.y-70,"구역 정비 완료!","#ffe9a0");
+  SFX.win(); setTimeout(function(){ SFX.win(); },400);
+  $("stampSub").textContent=(DAY?DAY.n+" · ":"")+"용인시 "+GU[GUK].n+" · 남은 시간 "+Math.floor(S.t/60)+":"+String(Math.floor(S.t%60)).padStart(2,"0");
+  const st=$("stamp"); st.hidden=false; st.classList.remove("go"); void st.offsetWidth; st.classList.add("go");
+  setTimeout(function(){ $("stamp").hidden=true; finish(true,"clear"); },1600);
+}
+function hud(){
+  const m=Math.max(0,S.t);
+  $("clock").textContent=Math.floor(m/60)+":"+String(Math.floor(m%60)).padStart(2,"0");
+  $("clock").className="clock"+(m<=30?" urgent":"");
+  $("lv").textContent="Lv "+S.lvl;
+  const dn=dongAt(S.x,S.y);
+  if(dn!==S.dong){ if(S.dong && hintT<=0) hint(GU[GUK].n+" "+dn+" 진입",2); S.dong=dn; $("guNow").textContent=(DAY?DAY.s+" · ":"")+GU[GUK].n+" · "+dn; }
+  $("kills").textContent=S.kills+"건";
+  $("dash").hidden=!running; $("dashCd").style.setProperty("--p",Math.max(0,S.dashCd/5));
+  const exOn=running&&!!S.execEvery, exReady=exOn&&S.execT<=0&&!S.exSw;
+  $("exb").hidden=!exOn; $("exCd").style.setProperty("--p",S.exSw?1:Math.max(0,S.execT/(S.execEvery||1))); $("exb").classList.toggle("ready",exReady);
+  if(DAY){
+    const N=S.hs.length, h=nearHS(), g=Math.min(1,(S.hsDone+(h?Math.min(1,h.got/h.need):0))/N);
+    $("clean").style.width=(g*100)+"%";
+    $("clBar").className="g cl"+(S.hsDone>=N?" full":"");
+    $("clTxt").textContent=S.cleared?"구역 정비 완료!":S.hsDone>=N?"거점 "+N+"/"+N+" · 보스를 정리하세요!":"거점 "+S.hsDone+"/"+N+(h?" · "+h.nm+" "+h.got+"/"+h.need:"");
+  }
+  $("hearts").textContent="●●●".slice(0,S.hearts)||"○";
+  $("hp").style.width=Math.min(100,S.hp/S.maxhp*100)+"%";
+  $("xp").style.width=Math.min(100,S.xp/S.next*100)+"%";
+  $("hpTxt").textContent=Math.round(S.hp)+" / "+S.maxhp;
+  $("xpTxt").textContent=Math.floor(S.xp)+" / "+S.next;
+  let k="";
+  UPS.forEach(function(u){
+    const n=S.taken[u.id]||0; if(!n) return;
+    const glow=(u.id===S.pickId&&S.pickT>0)?" style='border-color:#f08c2e;color:#fff;box-shadow:0 0 0 2px rgba(240,140,46,"+(0.6+0.35*Math.sin(S.pickT*9))+")'":"";
+    k+="<span"+glow+"><b>"+esc(u.n)+"</b>"+(n>1?" ×"+n:"")+"</span>";
+  });
+  $("kit").innerHTML=k;
+}
+
+/* ── 그리기 ── */
+function draw(){
+  ctx.clearRect(0,0,VW,VH);
+  if(!S) return;
+  ctx.save();
+  if(shake>0.2) ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  const cx=VW/2, cy=VH/2;
+  /* 카메라를 당겨서 크게 본다 — 주인공·위반물·거리가 함께 커지고 판정은 그대로다 */
+  ctx.translate(cx,cy); ctx.scale(ZOOM,ZOOM); ctx.translate(-cx,-cy);
+  const HW=VW/(2*ZOOM), HH=VH/(2*ZOOM);
+  const sx=function(w){ return w-S.x+cx; }, sy=function(w){ return w-S.y+cy; };
+
+  /* 거리 바닥 */
+  if(PAT.tile_grass){
+    ctx.save(); ctx.translate(cx-S.x, cy-S.y);
+    const x0=S.x-cx, y0=S.y-cy;
+    ctx.fillStyle=PAT.tile_grass; ctx.fillRect(x0,y0,VW,VH);
+    const gxs=[], gys=[];
+    for(let g=Math.floor((x0-P)/P)*P; g<x0+VW+P; g+=P) gxs.push(g);
+    for(let g=Math.floor((y0-P)/P)*P; g<y0+VH+P; g+=P) gys.push(g);
+    ctx.fillStyle=PAT.tile_walk;
+    gxs.forEach(function(g){ ctx.fillRect(g-RW/2-SW,y0,RW+SW*2,VH); });
+    gys.forEach(function(g){ ctx.fillRect(x0,g-RW/2-SW,VW,RW+SW*2); });
+    ctx.fillStyle=PAT.tile_road;
+    gxs.forEach(function(g){ ctx.fillRect(g-RW/2,y0,RW,VH); });
+    gys.forEach(function(g){ ctx.fillRect(x0,g-RW/2,VW,RW); });
+    /* 횡단보도 */
+    if(IMG.crosswalk){
+      const cw=IMG.crosswalk, ch=RW*0.42;
+      gxs.forEach(function(gx){ gys.forEach(function(gy){
+        ctx.drawImage(cw, gx-RW/2, gy-RW/2-SW-ch+2, RW, ch);
+        ctx.drawImage(cw, gx-RW/2, gy+RW/2+SW-2, RW, ch);
+        ctx.save(); ctx.translate(gx-RW/2-SW-ch/2+1, gy); ctx.rotate(Math.PI/2);
+        ctx.drawImage(cw,-RW/2,-ch/2,RW,ch); ctx.restore();
+        ctx.save(); ctx.translate(gx+RW/2+SW+ch/2-1, gy); ctx.rotate(Math.PI/2);
+        ctx.drawImage(cw,-RW/2,-ch/2,RW,ch); ctx.restore();
+      });});
+    }
+    const in0=RW/2+SW;
+    gxs.forEach(function(gx){ gys.forEach(function(gy){ blockGround(gx+in0,gy+in0,P-2*in0); });});
+    ctx.restore();
+    ctx.fillStyle="rgba(10,14,9,.32)"; ctx.fillRect(0,0,VW,VH);
+  }
+
+  BINS.forEach(function(b){
+    const X=sx(b.x),Y=sy(b.y);
+    if(X<-150||X>VW+150||Y<-150||Y>VH+150) return;
+    ctx.fillStyle="rgba(79,174,122,.07)";
+    ctx.beginPath(); ctx.arc(X,Y,b.r,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="rgba(79,174,122,.22)"; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(X,Y,b.r,0,Math.PI*2); ctx.stroke();
+  });
+
+  /* 정비 반경 — 현장 상주를 올릴수록 굵고 진해지고, 과태료를 고르면 붉어진다 */
+  const rl=S.taken.rad||0;
+  ctx.strokeStyle=(S.taken.fine?"rgba(224,107,88,":"rgba(240,140,46,")+(0.22+rl*0.07)+")"; ctx.lineWidth=1.5+rl*0.8;
+  ctx.beginPath(); ctx.arc(cx,cy,S.w.auraR,0,Math.PI*2); ctx.stroke();
+  /* 행정대집행 게이지 — 발밑 금색 원이 차오르면 일괄 철거 */
+  if(S.execEvery){
+    const pr=1-Math.max(0,S.execT)/S.execEvery;
+    ctx.strokeStyle="rgba(0,0,0,.35)"; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.ellipse(cx,cy+4,24,9,0,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle=pr>0.85?"#fff3c4":"#e0b84a"; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.ellipse(cx,cy+4,24,9,0,-Math.PI/2,-Math.PI/2+pr*Math.PI*2); ctx.stroke();
+  }
+  FX.forEach(function(f){
+    if(f.stamp){                                   // 도장 — 쾅 찍히며 작아진다
+      const p=1-f.t/f.T, sc=p<0.2?2.2-p*6:1, X=sx(f.x), Y=sy(f.y);
+      FONT=FONT||getComputedStyle(document.body).fontFamily;
+      ctx.save(); ctx.globalAlpha=Math.min(1,f.t/f.T*2.2); ctx.translate(X,Y); ctx.rotate(f.rot); ctx.scale(sc,sc);
+      const fs=f.fs||10, bh=fs*1.6; ctx.font="900 "+fs+"px "+FONT; const tw=ctx.measureText(f.stamp).width+10;
+      ctx.strokeStyle=f.c; ctx.lineWidth=2; ctx.fillStyle="rgba(255,255,255,.85)";
+      ctx.beginPath(); ctx.roundRect?ctx.roundRect(-tw/2,-bh/2,tw,bh,3):ctx.rect(-tw/2,-bh/2,tw,bh); ctx.fill(); ctx.stroke();
+      ctx.fillStyle=f.c; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(f.stamp,0,0.5); ctx.restore();
+      return;
+    }
+    if(f.bolt){                                    // 주민 신고 — 하늘에서 번개
+      const X=sx(f.x), Y=sy(f.y), a=f.t/f.T;
+      if(IMG.fx_bolt){ ctx.globalAlpha=a; sprite("fx_bolt",X,Y,70); ctx.globalAlpha=1; return; }
+      ctx.strokeStyle="rgba(140,200,255,"+a+")"; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(X,Y-120);
+      for(let k=1;k<=6;k++) ctx.lineTo(X+((f.seed*k*37)%18-9),Y-120+k*20); ctx.stroke();
+      ctx.strokeStyle="rgba(255,255,255,"+a+")"; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle="rgba(200,230,255,"+a*0.6+")"; ctx.beginPath(); ctx.arc(X,Y,14*(1.4-a),0,Math.PI*2); ctx.fill();
+      return;
+    }
+    if(f.poof){                                    // 정리될 때 뿅 — 흰 구름
+      const p=1-f.t/f.T, X=sx(f.x), Y=sy(f.y)-10;
+      ctx.globalAlpha=1-p;
+      if(IMG.fx_poof) sprite("fx_poof",X,Y+14*f.s*(0.6+p),28*f.s*(0.6+p));
+      else { ctx.fillStyle="#f4f4ee"; [[-7,0],[7,0],[0,-6]].forEach(function(o){ ctx.beginPath(); ctx.arc(X+o[0]*(1+p)*f.s,Y+o[1]*(1+p)*f.s,(6+p*6)*f.s,0,Math.PI*2); ctx.fill(); }); }
+      ctx.globalAlpha=1; return;
+    }
+    if(f.swirl){                                   // 수거함 — 초록 소용돌이
+      const p=1-f.t/f.T, X=sx(f.x), Y=sy(f.y)-10;
+      ctx.save(); ctx.globalAlpha=1-p; ctx.translate(X,Y); ctx.rotate(p*8);
+      if(IMG.fx_swirl){ const z=40+p*50; ctx.drawImage(IMG.fx_swirl,-z/2,-z/2,z,z); }
+      else { ctx.strokeStyle="#7fe0a0"; ctx.lineWidth=3; for(let k=0;k<3;k++){ ctx.beginPath(); ctx.arc(0,0,14+k*12+p*20,k*2.1,k*2.1+2.4); ctx.stroke(); } }
+      ctx.restore(); return;
+    }
+    if(f.star){                                    // CCTV 명중 — 노란 별 번쩍
+      const p=1-f.t/f.T, X=sx(f.x), Y=sy(f.y)-12, r=10+p*14;
+      ctx.globalAlpha=1-p;
+      if(IMG.fx_star) sprite("fx_star",X,Y+r,r*2);
+      else { ctx.fillStyle="#fff3a0"; ctx.beginPath(); for(let k=0;k<8;k++){ const rr=k%2?r*0.4:r, a=k*Math.PI/4; ctx.lineTo(X+Math.cos(a)*rr,Y+Math.sin(a)*rr); } ctx.closePath(); ctx.fill(); }
+      ctx.globalAlpha=1; return;
+    }
+    if(f.bub){                                     // 응대 매뉴얼 — 말풍선이 퍼져 나간다
+      const p=1-f.t/f.T, X=sx(f.x+f.vx*p), Y=sy(f.y+f.vy*p);
+      ctx.globalAlpha=1-p; ctx.fillStyle="#fff"; ctx.strokeStyle="#2f9e5b"; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.roundRect?ctx.roundRect(X-12,Y-8,24,16,7):ctx.rect(X-12,Y-8,24,16); ctx.fill(); ctx.stroke();
+      ctx.fillStyle="#2f9e5b"; for(let k=-1;k<=1;k++){ ctx.beginPath(); ctx.arc(X+k*6,Y,1.8,0,Math.PI*2); ctx.fill(); }
+      ctx.globalAlpha=1; return;
+    }
+    if(f.beam){                                    // CCTV 단속 빔
+      ctx.strokeStyle="rgba(120,200,255,"+(f.t/f.T)+")"; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(sx(f.x),sy(f.y)); ctx.lineTo(sx(f.x1),sy(f.y1)); ctx.stroke();
+      ctx.strokeStyle="rgba(255,255,255,"+(f.t/f.T)+")"; ctx.lineWidth=2; ctx.stroke();
+      return;
+    }
+    if(f.crane){                                   // 강제철거 크레인 — 위에서 갈고리가 내려왔다 올라간다
+      const p=1-f.t/0.8, X=cx, d=Math.sin(p*Math.PI)*(VH/(2*ZOOM)+20);
+      ctx.strokeStyle="#555"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(X,cy-HH-10); ctx.lineTo(X,cy-HH-10+d); ctx.stroke();
+      ctx.fillStyle="#e0b84a"; ctx.fillRect(X-14,cy-HH-10+d,28,10);
+      ctx.strokeStyle="#e0b84a"; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(X,cy-HH+12+d,10,0,Math.PI); ctx.stroke();
+      return;
+    }
+    if(f.T){
+      const p=1-f.t/f.T, X=f.hero?cx:sx(f.x), Y=f.hero?cy:sy(f.y);
+      ctx.strokeStyle="rgba("+f.c+","+(0.9*(1-p))+")"; ctx.lineWidth=4*(1-p)+1.5;
+      ctx.beginPath(); ctx.arc(X,Y,f.r0+(f.r1-f.r0)*Math.min(1,p*1.4),0,Math.PI*2); ctx.stroke();
+      return;
+    }
+    if(!f.ring) return;
+    const p=1-f.t/0.35;
+    ctx.strokeStyle="rgba(240,140,46,"+(0.55*(1-p))+")"; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(sx(f.x),sy(f.y),f.ring*(0.5+p*0.55),0,Math.PI*2); ctx.stroke();
+  });
+
+  G.forEach(function(g){
+    const X=sx(g.x),Y=sy(g.y);
+    if(X<-25||X>VW+25||Y<-25||Y>VH+25) return;
+    const bob=Math.sin(performance.now()/260+g.x)*2;
+    ctx.fillStyle="rgba(100,181,246,.22)";
+    ctx.beginPath(); ctx.arc(X,Y+bob-6,11,0,Math.PI*2); ctx.fill();
+    sprite("doc",X,Y+bob,17+Math.min(g.v,6)*1.4);
+  });
+
+  /* 발밑 먼지 */
+  DUST.forEach(function(d){
+    ctx.fillStyle="rgba(214,205,186,"+(Math.max(0,d.t/0.48)*0.55)+")";
+    ctx.beginPath(); ctx.arc(sx(d.x),sy(d.y),d.r,0,Math.PI*2); ctx.fill();
+  });
+  /* 속도선 — 기동정비반을 두 번 넘게 받으면 보인다 */
+  if(S.walking && S.spd>140){
+    const k=Math.min(1,(S.spd-140)/80);
+    ctx.strokeStyle="rgba(255,255,255,"+(0.12+0.2*k)+")"; ctx.lineWidth=1.6; ctx.lineCap="round";
+    for(let i=0;i<3;i++){
+      const off=(i-1)*8, L=10+k*16, jit=Math.sin(performance.now()/45+i*2)*2;
+      const bx=cx-S.vx*15-S.vy*off, by=cy-14-S.vy*15+S.vx*off+jit;
+      ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx-S.vx*L,by-S.vy*L); ctx.stroke();
+    }
+  }
+
+  /* y 정렬 — 장식 · 수거함 · CCTV · 적 · 요원 · 나 */
+  const D=[];
+  /* 2.5D 건물 — 아래쪽(남쪽) 블록의 높은 건물이 화면 위로 솟을 수 있어 아래로 넉넉히 */
+  for(let bx=Math.floor((S.x-HW)/P)-1; bx<=Math.floor((S.x+HW)/P); bx++)
+    for(let by=Math.floor((S.y-HH)/P)-1; by<=Math.floor((S.y+HH+220)/P); by++)
+      blockBuildings(bx,by).forEach(function(b){
+        const X0=sx(b.x0), Y0=sy(b.y0), X1=sx(b.x1), Y1=sy(b.y1);
+        const bh=b.H*BLD_K;
+        if(X1<cx-HW-40||X0>cx+HW+40||Y1<cy-HH-20||Y0-bh>cy+HH+20) return;
+        const behind=S.y<b.y1 && cx>X0-6 && cx<X1+6 && cy-24>Y0-bh && cy-24<Y1;   // 주인공이 건물 뒤에 가려지면 반투명
+        D.push({y:b.y1,f:function(){ drawBld(b,X0,Y0,X1,Y1,behind?0.38:1); }});
+      });
+  decoList().forEach(function(d){
+    if(inBld(d.x,d.y)) return;
+    const X=sx(d.x),Y=sy(d.y);
+    if(X<-90||X>VW+90||Y<-120||Y>VH+90) return;
+    const h=d.k==="manhole"?26:d.k==="fence"?30:d.k==="busstop"?58:d.k==="pole"?62:d.k.indexOf("pr_")===0?44:56;
+    D.push({y:d.y,f:function(){
+      if(d.k!=="manhole") shadow(X,Y,h*0.25);
+      ctx.globalAlpha=0.8; sprite(d.k,X,Y+(d.k==="manhole"?h*0.5:3),h); ctx.globalAlpha=1;
+    }});
+  });
+  /* 정비 거점 — 바닥(지저분/깨끗) · 랜드마크 · 이름판 */
+  (S.hs||[]).forEach(function(h){
+    const X=sx(h.x), Y=sy(h.y);
+    if(Math.abs(X-cx)>HW+HS_R+60||Math.abs(Y-cy)>HH+HS_R+90) return;
+    const on=!h.done && Math.hypot(S.x-h.x,S.y-h.y)<HS_R+30;      // 담당자 도착 — 테두리가 밝게 차오른다
+    ctx.fillStyle=h.done?"rgba(79,174,122,.2)":on?"rgba(255,216,74,.16)":"rgba(110,80,40,.3)";
+    ctx.beginPath(); ctx.arc(X,Y,HS_R,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle=h.done?"rgba(155,232,155,.7)":on?"rgba(255,216,74,.95)":"rgba(224,150,70,.7)"; ctx.lineWidth=on?4:3; ctx.setLineDash(h.done||on?[]:[10,8]);
+    ctx.beginPath(); ctx.arc(X,Y,HS_R,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+    h.mess.forEach(function(m){
+      if(h.done){ ctx.fillStyle=m.c; for(let q=0;q<5;q++){ const a=q*1.2566; ctx.beginPath(); ctx.arc(X+m.x+Math.cos(a)*4,Y+m.y+Math.sin(a)*4,3,0,Math.PI*2); ctx.fill(); } ctx.fillStyle="#ffd84a"; ctx.beginPath(); ctx.arc(X+m.x,Y+m.y,2.4,0,Math.PI*2); ctx.fill(); }
+      else {                                             // 지저분한 바닥 — 얼룩과 종잇조각(위반물과 헷갈리지 않게 납작하게)
+        ctx.fillStyle="rgba(55,38,18,.45)"; ctx.beginPath(); ctx.ellipse(X+m.x,Y+m.y,m.h*0.9,m.h*0.4,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle=m.k==="bag"?"rgba(235,235,225,.8)":"rgba(210,190,150,.8)";
+        ctx.fillRect(X+m.x-4,Y+m.y-2,5,3); ctx.fillRect(X+m.x+3,Y+m.y+1,4,2); ctx.fillRect(X+m.x-1,Y+m.y+3,3,2);
+      }
+    });
+    D.push({y:h.y-30,f:function(){ hsProp(h.t,X,Y-34,h.done); boardSign(X,Y-92,h.done?"#2f9e5b":"#c0392b",h.done?"#eefbf0":"#fff4ef",h.nm,h.done?"정비 완료 ✓":(on?"정비 중 ":"도착 필요 ")+h.got+"/"+h.need); }});
+  });
+  (S.p27||[]).forEach(function(q){
+    const X=sx(q.x), Y=sy(q.y);
+    if(Math.abs(X-cx)>HW+120||Math.abs(Y-cy)>HH+140) return;
+    D.push({y:q.y,f:function(){ p27Sign(X,Y,q); }});
+  });
+  /* 교차로마다 동 이름 표지판 */
+  for(let gx=Math.floor((S.x-HW-90)/P)*P; gx<=S.x+HW+90; gx+=P)
+    for(let gy=Math.floor((S.y-HH-40)/P)*P; gy<=S.y+HH+140; gy+=P){
+      const wx=gx+RW/2+SW+18, wy=gy-RW/2-SW-6, X=sx(wx), Y=sy(wy), nm=dongAt(gx,gy);
+      D.push({y:wy,f:function(){ guSign(X,Y,nm); }});
+    }
+  BINS.forEach(function(b){
+    const X=sx(b.x),Y=sy(b.y);
+    if(X<-60||X>VW+60||Y<-60||Y>VH+60) return;
+    D.push({y:b.y,f:function(){ shadow(X,Y,13); sprite("bin",X,Y+6,34); }});
+  });
+  CCTVS.forEach(function(c){
+    const X=sx(c.x),Y=sy(c.y);
+    if(X<-60||X>VW+60||Y<-60||Y>VH+60) return;
+    D.push({y:c.y,f:function(){ shadow(X,Y,11); sprite("cctv",X,Y+5,26); }});
+  });
+  FINES.forEach(function(f){
+    const X=sx(f.x),Y=sy(f.y);
+    if(X<-FINE_R-20||X>VW+FINE_R+20||Y<-FINE_R-60||Y>VH+FINE_R+20) return;
+    /* 부과 반경 — 바닥에 붉은 점선 원 */
+    ctx.strokeStyle="rgba(224,107,88,.35)"; ctx.lineWidth=1.5; ctx.setLineDash([6,6]);
+    ctx.beginPath(); ctx.arc(X,Y,FINE_R,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+    D.push({y:f.y,f:function(){ boardSign(X,Y,"#c0392b","#fff","과태료","무단투기 부과 지역"); }});
+  });
+  ORDERS.forEach(function(o){
+    const X=sx(o.x),Y=sy(o.y);
+    if(X<-80||X>VW+80||Y<-90||Y>VH+40) return;
+    D.push({y:o.y,f:function(){ boardSign(X,Y,"#1d4f91","#eef4fb","시정명령","기한 내 자진 정비"); }});
+  });
+  E.forEach(function(e){
+    const X=sx(e.x),Y=sy(e.y), F=FOE[e.k];
+    if(Math.abs(X-cx)>HW+40||Math.abs(Y-cy)>HH+50){
+      if(S.radar||F.boss){
+        const a=Math.atan2(e.y-S.y,e.x-S.x), R=Math.min(HW,HH)-9;
+        ctx.fillStyle=F.danger?"#b07fd4":F.boss?"#e0b84a":"rgba(237,242,230,.4)";
+        ctx.beginPath(); ctx.arc(cx+Math.cos(a)*R,cy+Math.sin(a)*R,F.boss?6:F.danger?4.5:2.6,0,Math.PI*2); ctx.fill();
+      }
+      return;
+    }
+    D.push({y:e.y,f:function(){
+      if(F.danger){
+        ctx.strokeStyle="rgba(176,127,212,"+(0.35+Math.sin(e.sp*2)*0.22)+")";
+        ctx.lineWidth=2; ctx.setLineDash([5,5]);
+        ctx.beginPath(); ctx.arc(X,Y,F.r+9,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      }
+      if(e.elite){
+        const gl=0.45+Math.sin(e.sp*4)*0.2;
+        ctx.strokeStyle="rgba(242,196,90,"+gl+")"; ctx.lineWidth=2.4;
+        ctx.beginPath(); ctx.ellipse(X,Y+2,F.r*e.sc*0.95,F.r*e.sc*0.36,0,0,Math.PI*2); ctx.stroke();
+      }
+      shadow(X,Y,F.r*0.62*e.sc);
+      /* 위반물도 가만있지 않는다 — 발밑을 축으로 흔들리며 다가온다 */
+      const sway = F.boss ? Math.sin(e.sp*3)*0.045 : F.danger ? Math.sin(e.sp*2.2)*0.06 : Math.sin(e.sp*7+e.x)*0.1;
+      const hop = (F.boss||F.danger) ? 0 : Math.abs(Math.sin(e.sp*7+e.x))*2;
+      ctx.save(); ctx.translate(X,Y+F.h*0.18-hop); ctx.rotate(sway);
+      sprite(F.img,0,0,F.h*e.sc,e.flash>0);
+      if(F.king){
+        const H=F.h;
+        /* 왕관 */
+        ctx.fillStyle="#f2c45a"; ctx.strokeStyle="#5a3a10"; ctx.lineWidth=2;
+        const cy0=-H*1.02;
+        ctx.beginPath(); ctx.moveTo(-16,cy0); ctx.lineTo(-16,cy0-14); ctx.lineTo(-8,cy0-6); ctx.lineTo(0,cy0-18);
+        ctx.lineTo(8,cy0-6); ctx.lineTo(16,cy0-14); ctx.lineTo(16,cy0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+      if(!F.danger && e.hp<e.mx*0.99){
+        const bw=F.king?80:F.boss?44:20, by=Y-F.h-(F.king?28:7);
+        ctx.fillStyle="rgba(0,0,0,.5)"; ctx.fillRect(X-bw/2,by,bw,F.boss?5:3.4);
+        ctx.fillStyle=F.king&&!S.taken.order?"#8a8f86":F.boss?"#e0b84a":"#e06b58"; ctx.fillRect(X-bw/2,by,bw*Math.max(0,e.hp/e.mx),F.boss?5:3.4);
+      }
+      /* 주민 제보 핀 — 파란 말풍선 '제보' */
+      if(e.rep){
+        const py=Y-F.h*e.sc-18+Math.sin(performance.now()/200+e.sp)*2;
+        FONT=FONT||getComputedStyle(document.body).fontFamily;
+        ctx.save();
+        ctx.fillStyle="#1e88e5"; ctx.strokeStyle="#fff"; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.roundRect?ctx.roundRect(X-17,py-9,34,16,8):ctx.rect(X-17,py-9,34,16); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(X-4,py+7); ctx.lineTo(X,py+12); ctx.lineTo(X+4,py+7); ctx.closePath(); ctx.fill();
+        ctx.fillStyle="#fff"; ctx.font="800 9px "+FONT; ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.fillText("제보",X,py-0.5);
+        ctx.restore();
+      }
+      /* 시정명령을 고르면 큰 위반물에 '명령' 딱지가 붙는다 */
+      if(S.taken.order && F.hp>=11){
+        const tx=X+F.r*0.55*e.sc, ty=Y-F.h*0.62*e.sc;
+        ctx.save(); ctx.translate(tx,ty); ctx.rotate(0.18);
+        ctx.fillStyle="#f3efe2"; ctx.fillRect(-11,-7,22,14);
+        ctx.strokeStyle="#c0392b"; ctx.lineWidth=1.2; ctx.strokeRect(-11,-7,22,14);
+        ctx.fillStyle="#c0392b"; ctx.font="700 8px "+getComputedStyle(document.body).fontFamily;
+        ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("명령",0,0.5);
+        ctx.restore();
+      }
+    }});
+  });
+  for(let c=0;c<S.crew;c++){
+    const a=(performance.now()/900)+(c/S.crew)*Math.PI*2;
+    /* 새 요원은 화면 밖에서 뛰어 들어와 자리를 잡는다 */
+    const jn=S.crewJoin[c]||0, R=50+jn*jn*260;
+    const X=cx+Math.cos(a)*R, Y=cy+Math.sin(a)*R;
+    const tdx=-Math.sin(a);
+    D.push({y:S.y+Math.sin(a)*R,f:function(){
+      shadow(X,Y,8);
+      if(MK3D){ const cr=CREW3D[c]||(CREW3D[c]=MK3D({shirt:0x9aa3ad, vest:0xb8d84a, cap:true}));
+        cr(ctx,X,Y+4,36,{phase:performance.now()/80+c*1.7,walking:true,vx:jn>0.05?-Math.cos(a):tdx,vy:jn>0.05?-Math.sin(a):Math.cos(a)}); }
+      else walker("crew",X,Y+4,29,{phase:performance.now()/80+c*1.7,face:tdx<0?-1:1,lean:tdx*0.08,walking:true,turnT:0});
+    }});
+  }
+  D.push({y:S.y,f:function(){
+    const hop=S.walking?Math.abs(Math.sin(S.phase))*3.4:0;
+    shadow(cx,cy,13.5-hop*0.9);
+    const who = S.hurtT>0 ? "officer_hurt" : (S.hp>S.maxhp*0.55 ? "officer_tired" : "officer");
+    let lean=S.lean;
+    if(S.hurtT>0) lean+=Math.sin(performance.now()/24)*0.1;      // 맞으면 휘청
+    /* 기동정비반 — 걸을 때 뒤로 노란 잔상 줄 (레벨만큼) */
+    const mv=S.taken.move||0;
+    if(mv && S.walking){
+      ctx.strokeStyle="rgba(224,184,74,.55)"; ctx.lineWidth=2;
+      for(let q=0;q<mv+1;q++){
+        const o=(q-mv/2)*7, px=-S.vy*o, py=S.vx*o, L=10+mv*5;
+        ctx.beginPath(); ctx.moveTo(cx-S.vx*16+px,cy-14-S.vy*16+py); ctx.lineTo(cx-S.vx*(16+L)+px,cy-14-S.vy*(16+L)+py); ctx.stroke();
+      }
+    }
+    /* 기동정비반 — 걸을 때 뒤로 주인공 잔상이 레벨만큼 남는다 */
+    let ghosts=null;
+    if(mv){
+      ghosts=[];
+      for(let q=Math.min(5,mv+(S.dashT>0?2:0));q>=1;q--){
+        const t=S.trail[q*24]; if(!t || Math.hypot(t.x-S.x,t.y-S.y)<10) continue;
+        ghosts.push({x:cx+(t.x-S.x), y:cy+6+(t.y-S.y), a:0.42-q*0.06});
+      }
+    }
+    if(HERO) HERO(ctx,cx,cy+6,56,{phase:S.phase,walking:S.walking,vx:S.vx,vy:S.vy,hurt:S.hurtT>0,tired:who==="officer_tired",ghosts:ghosts,book:!!S.taken.man,phone:!!S.taken.app});
+    else walker(who,cx,cy+6,46,{phase:S.phase,face:S.face,lean:lean,walking:S.walking,turnT:S.turnT});
+    /* 법률지원 — 머리 위 방패 아이콘 */
+    if(S.law) sprite("ic_law",cx+22,cy-50+Math.sin(performance.now()/300)*2,22);
+  }});
+  D.sort(function(a,b){ return a.y-b.y; });
+  D.forEach(function(d){ d.f(); });
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  E.forEach(function(e){
+    if(!e.tele) return;
+    const X=sx(e.x), Y=sy(e.y);
+    ctx.strokeStyle="rgba(224,60,40,"+(0.35+0.4*Math.sin(performance.now()/60))+")"; ctx.lineWidth=14; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(X,Y); ctx.lineTo(X+e.cdx*240,Y+e.cdy*240); ctx.stroke(); ctx.lineCap="butt";
+  });
+  E.forEach(function(e){
+    if(!e.elite) return;
+    const X=sx(e.x), Y=sy(e.y);
+    if(Math.abs(X-cx)>HW+40||Math.abs(Y-cy)>HH+50) return;
+    const F=FOE[e.k], ty=Y-F.h*e.sc-15;
+    ctx.font="700 9.5px "+getComputedStyle(document.body).fontFamily;
+    const tw=ctx.measureText(e.elite.nm).width+10;
+    ctx.fillStyle="rgba(20,16,6,.82)";
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X-tw/2,ty-7,tw,14,7) : ctx.rect(X-tw/2,ty-7,tw,14); ctx.fill();
+    ctx.strokeStyle="rgba(242,196,90,.75)"; ctx.lineWidth=1; ctx.stroke();
+    ctx.fillStyle="#f2c45a"; ctx.fillText(e.elite.nm,X,ty+0.5);
+  });
+  ctx.textBaseline="alphabetic";
+
+  B.forEach(function(b){
+    ctx.save(); ctx.translate(sx(b.x),sy(b.y)); ctx.rotate(b.rot);
+    /* 계도장 — 크게, 돌지 않게, 종이에 빨간 '계도' 도장. 과태료를 고르면 빨간 고지서 */
+    FONT=FONT||getComputedStyle(document.body).fontFamily;
+    ctx.globalAlpha=0.25; ctx.translate(-b.vx*0.035,-b.vy*0.035);              // 잔상
+    if(b.kind==="order"){ ctx.fillStyle="#eef4fb"; ctx.fillRect(-9,-11,18,22); }
+    else if(S.taken.fine){ ctx.fillStyle="#e06b58"; ctx.fillRect(-9,-11,18,22); } else sprite("notice",0,11,22);
+    ctx.globalAlpha=1; ctx.translate(b.vx*0.035,b.vy*0.035);
+    if(b.kind==="order"){
+      ctx.fillStyle="#eef4fb"; ctx.fillRect(-9,-11,18,22);
+      ctx.strokeStyle="#1d4f91"; ctx.lineWidth=1.4; ctx.strokeRect(-9,-11,18,22);
+      ctx.fillStyle="#1d4f91"; ctx.font="800 6.5px "+FONT; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText("명령",0,-3); ctx.fillRect(-6,3,12,1.6); ctx.fillRect(-6,6.5,8,1.6);
+    } else if(S.taken.fine){
+      ctx.fillStyle="#e06b58"; ctx.fillRect(-9,-11,18,22);
+      ctx.strokeStyle="#8f2d20"; ctx.lineWidth=1.2; ctx.strokeRect(-9,-11,18,22);
+      ctx.fillStyle="#fff"; ctx.font="800 6.5px "+FONT; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText("과태료",0,-3); ctx.fillRect(-6,3,12,1.6); ctx.fillRect(-6,6.5,8,1.6);
+    } else {
+      sprite("notice",0,11,22);
+      ctx.strokeStyle="#c0392b"; ctx.lineWidth=1.3; ctx.beginPath(); ctx.arc(0,0,7.5,0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle="#c0392b"; ctx.font="800 7px "+FONT; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText("계도",0,0.5);
+    }
+    ctx.restore();
+  });
+  PT.forEach(function(p){
+    ctx.globalAlpha=Math.min(1,p.t*2.6); ctx.fillStyle=p.c;
+    if(p.k==="paper"){                                       // 빙글빙글 도는 종잇조각
+      ctx.save(); ctx.translate(sx(p.x),sy(p.y)); ctx.rotate(p.rot);
+      ctx.fillRect(-p.s,-p.s*0.7,p.s*2,p.s*1.4); ctx.fillStyle="rgba(255,255,255,.8)"; ctx.fillRect(-p.s*0.6,-p.s*0.2,p.s*1.2,1.2); ctx.restore();
+    } else if(p.k==="spark"){                                // 반짝이는 불꽃 줄
+      ctx.strokeStyle=p.c; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(sx(p.x),sy(p.y)); ctx.lineTo(sx(p.x)-p.vx*0.04,sy(p.y)-p.vy*0.04); ctx.stroke();
+    } else ctx.fillRect(sx(p.x)-p.s/2, sy(p.y)-p.s/2, p.s, p.s);
+  });
+  ctx.globalAlpha=1; ctx.textAlign="center";
+  POP.forEach(function(p){
+    ctx.globalAlpha=Math.min(1,p.t*1.8);
+    ctx.font="700 12px "+getComputedStyle(document.body).fontFamily;
+    ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.65)";
+    ctx.strokeText(p.txt, sx(p.x), sy(p.y));
+    ctx.fillStyle=p.c; ctx.fillText(p.txt, sx(p.x), sy(p.y));
+  });
+  ctx.globalAlpha=1; ctx.restore();
+  /* 행정대집행 — 예고 표적 · 철거선 */
+  if(S.exSw){
+    const X=S.exSw, hwS=VW/2, toS=function(wx,wy){ return [VW/2+(wx-S.x)*ZOOM, VH/2+(wy-S.y)*ZOOM]; };
+    FONT=FONT||getComputedStyle(document.body).fontFamily;
+    if(X.t<X.warn){
+      const blink=Math.sin(performance.now()/60)>0;
+      E.forEach(function(e){ if(FOE[e.k].danger) return; const q=toS(e.x,e.y-FOE[e.k].h*0.4*e.sc); if(q[0]<-20||q[0]>VW+20||q[1]<-20||q[1]>VH+20) return;
+        ctx.strokeStyle=blink?"#ff4d3a":"#ffd84a"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(q[0],q[1],13,0,Math.PI*2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(q[0]-18,q[1]); ctx.lineTo(q[0]-8,q[1]); ctx.moveTo(q[0]+8,q[1]); ctx.lineTo(q[0]+18,q[1]); ctx.moveTo(q[0],q[1]-18); ctx.lineTo(q[0],q[1]-8); ctx.moveTo(q[0],q[1]+8); ctx.lineTo(q[0],q[1]+18); ctx.stroke(); });
+      ctx.save(); ctx.fillStyle="rgba(20,14,4,.85)"; ctx.fillRect(0,VH*0.16-20,VW,40);
+      ctx.fillStyle=blink?"#ff6a55":"#ffd84a"; ctx.font="900 18px "+FONT; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText(S.evo.crane?"⚠ 강제철거 크레인 출동":"⚠ 행정대집행 예고",VW/2,VH*0.16); ctx.restore();
+    } else if(X.lx!==undefined){
+      const sxl=VW/2+(X.lx-S.x)*ZOOM;
+      ctx.save();
+      ctx.fillStyle="rgba(255,216,74,.18)"; ctx.fillRect(sxl-60*ZOOM,0,60*ZOOM,VH);           // 지나간 띠
+      for(let y=0;y<VH;y+=24){ ctx.fillStyle=(y/24)%2?"#1d1d1d":"#ffd84a"; ctx.fillRect(sxl-5,y,10,24); }   // 노랑·검정 철거선
+      if(IMG.ic_exec){ const h=74, im=IMG.ic_exec, w=im.naturalWidth*h/im.naturalHeight; ctx.drawImage(im,sxl-w*0.35,VH/2-h/2,w,h); }
+      ctx.restore();
+    }
+  }
+  /* 다음 거점 안내 화살표 — 화면 밖에 있을 때 가장자리에 */
+  const nh=S.hs&&!S.finOn?nearHS():null;
+  if(nh){
+    const dxw=nh.x-S.x, dyw=nh.y-S.y, sxp=dxw*ZOOM, syp=dyw*ZOOM;
+    if(Math.abs(sxp)>VW/2-20||Math.abs(syp)>VH/2-20){
+      const a=Math.atan2(syp,sxp), k=Math.min((VW/2-36)/Math.abs(Math.cos(a)||1e-6),(VH/2-46)/Math.abs(Math.sin(a)||1e-6));
+      const ax=VW/2+Math.cos(a)*k, ay=VH/2+Math.sin(a)*k, bob=Math.sin(performance.now()/180)*4;
+      FONT=FONT||getComputedStyle(document.body).fontFamily;
+      ctx.save(); ctx.translate(ax+Math.cos(a)*bob,ay+Math.sin(a)*bob); ctx.rotate(a);
+      ctx.fillStyle="#ffd84a"; ctx.strokeStyle="#2b1d12"; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.moveTo(16,0); ctx.lineTo(-10,-12); ctx.lineTo(-4,0); ctx.lineTo(-10,12); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      ctx.save(); ctx.font="700 11px "+FONT; ctx.textAlign="center"; ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.7)";
+      const tx=Math.max(50,Math.min(VW-50,ax-Math.cos(a)*30)), ty=Math.max(16,Math.min(VH-10,ay-Math.sin(a)*26));
+      const txt=nh.nm+" "+Math.round(Math.hypot(dxw,dyw)/10)+"m";
+      ctx.strokeText(txt,tx,ty); ctx.fillStyle="#ffd84a"; ctx.fillText(txt,tx,ty); ctx.restore();
+    }
+  }
+
+  if(hurtFx>0){
+    const gr=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*0.3,VW/2,VH/2,Math.max(VW,VH)*0.62);
+    gr.addColorStop(0,"rgba(224,107,88,0)");
+    gr.addColorStop(1,"rgba(224,107,88,"+(0.42*Math.min(1,hurtFx))+")");
+    ctx.fillStyle=gr; ctx.fillRect(0,0,VW,VH);
+  }
+  if(flashScreen>0){ ctx.fillStyle="rgba(255,255,255,"+(0.28*flashScreen)+")"; ctx.fillRect(0,0,VW,VH); }
+}
+
+/* ── 아이콘 ── */
+function icon(ic){
+  return IMG[ic] ? '<img src="'+IMG[ic].src+'" alt="">' : '';
+}
+function buildLegend(){
+  const rows=[["officer","나","안전조끼 담당자"],["bag","무단투기","가장 많음"],
+    ["sign","불법 입간판","질김"],["bulky","대형폐기물","제일 질김"],
+    ["protest","1인 시위","건드리면 고소"],["notice","계도장","자동 발사 · 먼저 알린다"],
+    ["doc","처리 보고서","주우면 실적 → 결재"],["bin","수거함","주변엔 위반이 안 생김"]];
+  $("legend").innerHTML=rows.map(function(r){
+    return '<div><img src="assets/'+r[0]+'.webp" alt=""><span><b>'+r[1]+"</b>"+r[2]+"</span></div>";
+  }).join("");
+}
+
+/* ── 끝 ── */
+function finish(survived,how){
+  running=false;
+  let img="end_home";
+  if(survived){
+    $("oK").textContent=DAY?"클리어":"생존"; $("oK").className="kick";
+    if(S.kingDown) img="end_perfect";
+    $("oT").textContent=DAY?DAY.n+" 구역 정비 완료"+(S.kingDown?" · 완벽한 퇴근":""):"금요일 18시, "+(S.kingDown?"완벽한 퇴근":"퇴근");
+    $("oL").textContent=DAY&&!S.kingDown?"거점 "+S.hs.length+"곳을 정비하고 "+FOE[DAY.fin].nm+"까지 정리했습니다. 18시 전에 퇴근합니다.":S.kingDown?"골목을 점령한 적치물까지 절차대로 정리했습니다. 구역이 깨끗합니다.":"구역이 버텼습니다. 민원은 쌓였지만 넘치지는 않았습니다.";
+    SFX.win();
+  } else if(how==="defendant"){
+    img="end_court";
+    $("oK").textContent="실패"; $("oK").className="kick bad";
+    $("oT").textContent="피고가 되었다";
+    $("oL").textContent="1인 시위 현수막에 세 번 손을 댔습니다. 민원은 사라졌지만 당신이 고소당했습니다.";
+    SFX.lose();
+  } else if(how==="overtime"){
+    img="end_mayor";
+    $("oK").textContent="실패"; $("oK").className="kick bad";
+    $("oT").textContent="야근 확정";
+    $("oL").textContent="제한 시간 안에 구역 정비를 끝내지 못했습니다. 거점 "+S.hsDone+"/"+S.hs.length+" 정비"+(S.finOn?" — 보스만 남았었습니다.":".");
+    SFX.lose();
+  } else {
+    img="end_mayor";
+    $("oK").textContent="실패"; $("oK").className="kick bad";
+    $("oT").textContent="시장실로 넘어갔다";
+    $("oL").textContent="민원이 한계까지 쌓였습니다. 한 건씩 보면 작았지만 함께 쌓이자 손쓸 수 없었습니다.";
+    SFX.lose();
+  }
+  if(IMG[img]) $("endImg").src=IMG[img].src;
+  bgm("bgm_result");
+  const el=Math.round(GAME_SEC-Math.max(0,S.t));
+  SH={ok:survived, head:$("oT").textContent, img:img, day:DAY?DAY.n:"자유 근무", gu:GU[GUK].n, sec:el, kills:S.kills, score:S.score, lvl:S.lvl, proc:S.procOk, stars:null, rank:"", best:0, newBest:false};
+  $("shareOut").innerHTML="";
+  $("oS").innerHTML="버틴 시간 <b>"+Math.floor(el/60)+"분 "+(el%60)+"초</b> · 처리 <b>"+S.kills+"건</b> · 점수 <b>"+S.score+"</b> · 레벨 <b>"+S.lvl+"</b>";
+  $("oE1").innerHTML="<strong>1인 시위 현수막은 건드리면 안 됩니다.</strong><em>춘천시 광고물정비팀은 1인 시위 현수막을 철거했다가 재물손괴로 고소당해 약식기소, 벌금 50만 원을 받았습니다. 고소당하면 적극행정 면책과 소송대리인 선임 지원을 받을 수 있습니다. 게임에서는 <b>법률지원 신청</b>이 그 역할입니다."
+    +(S.protHit?" 이번에 "+S.protHit+"번 닿으셨습니다.":"")+"</em>";
+  $("oE2").innerHTML="<strong>CCTV를 늘려도 특정은 못 합니다.</strong><em>수사가 아니면 영상 속 인물을 조회할 근거가 없습니다. 광주 5개 구는 CCTV 900여 대로 과태료가 한 자릿수, 수원시는 499대로 2,600여 건이었습니다. 장비가 아니라 운영 방식의 차이입니다. 게임에서 <b>수거함</b> 주변에 위반이 아예 안 생기는 이유입니다.</em>";
+  /* 오늘 처리한 위반과 근거 + 적법절차 결과 */
+  const ks=Object.keys(S.cl).sort(function(a,b){ return S.cl[b]-S.cl[a]; }).slice(0,5);
+  $("oR").innerHTML="<strong>오늘 "+GU[GUK].n+"에서 처리한 위반과 근거</strong><em>현장 특성 — "+GU[GUK].tip+"</em>"
+    +ks.map(function(k){ return "<em><b>"+esc(FOE[k].nm)+" ×"+S.cl[k]+"</b> — "+esc(LAW[k]||"")+"</em>"; }).join("")
+    +((DAY?DAY.fin==="king"&&S.finOn:BOSS_K.indexOf("king")>=0 && bossIdx>BOSS_K.indexOf("king"))?"<em>"+(S.kingDown?"👑 끝판왕 정리 ✓":"👑 끝판왕 못 치움 — 시정명령이 있으면 피해가 2.5배 들어간다")+"</em>":"")
+    +"<em>"+(S.procOk?"✅ 적법절차 준수: 계도 → 시정명령 → 대집행":S.procBad?"❌ 절차 하자: 시정명령 없이 대집행했습니다":"△ 적법절차 미완성: 시정명령 → 대집행까지 가 보세요")+"</em>";
+  /* 위반 도감 — 처음 처리한 위반물·정예를 기록한다(이 브라우저에 저장) */
+  const dex=dexLoad(), fresh=[];
+  Object.keys(S.cl).concat(Object.keys(S.el)).forEach(function(id){
+    if(dex.indexOf(id)<0){ dex.push(id); fresh.push(FOE[id]?FOE[id].nm:id); }
+  });
+  try{ localStorage.setItem("uriguyeok_dex",JSON.stringify(dex)); }catch(err){}
+  $("oD").innerHTML="위반 도감 <b>"+dex.length+" / "+DEX_N+"</b>"+(fresh.length?" · 새로 등록: "+esc(fresh.join(", ")):"")
+    +"<br>🏗 2027 용인 미래 사업 발견 <b>"+p27Load().length+" / "+P27_N+"</b>"+(S.p27New?" · 오늘 "+S.p27New+"곳":"")+" <span style='font-size:.66rem'>(일정은 바뀔 수 있음)</span>";
+  try{ const p=+(localStorage.getItem("uriguyeok4")||0); if(S.score>p) localStorage.setItem("uriguyeok4",String(S.score)); }catch(err){}
+  $("oK").textContent+=" · 용인시 "+GU[GUK].n;
+  /* 주간 근무표 — 별 3개 · 저장 · 승진 · 다음 날 */
+  let st="";
+  if(DAY){
+    const w=weekLoad();
+    const got=[survived, survived&&S.t>=GAME_SEC*0.25, survived&&S.hp<S.maxhp*0.5];
+    const n=got.filter(Boolean).length, first=survived&&w.s[DAYK]===0;
+    const goalOk=!!(survived&&DAY.goal&&DAY.goal.ok());
+    const before=starSum(w), rb=rankOf(before);
+    const pay=survived?60+n*20+(first?40:0)+(goalOk?40:0):25;
+    if(n>w.s[DAYK]) w.s[DAYK]=n;
+    w.t=w.t||[0,0,0,0,0];                                                     // 요일별 최고 기록(정비 시간, 짧을수록 좋다)
+    const elT=Math.round(GAME_SEC-Math.max(0,S.t)), hadBest=w.t[DAYK]>0, newBest=survived&&(!hadBest||elT<w.t[DAYK]);
+    if(newBest) w.t[DAYK]=elT;
+    SH.stars=n; SH.rank=RANKS[rankOf(starSum(w))].n; SH.best=w.t[DAYK]; SH.newBest=newBest&&hadBest;
+    w.b+=pay; weekSave(w);
+    const after=starSum(w), ra=rankOf(after);
+    st="<div class='stars'>"+"★★★".slice(0,n)+"☆☆☆".slice(0,3-n)+"</div>"
+      +"<div class='pay'>💰 예산 +"+pay+"<b>"+(survived?"클리어 60 · 별 "+(n*20)+(first?" · 첫 클리어 40":"")+(goalOk?" · 교육 목표 40":""):"야근 수당 25 — 장비를 강화하고 다시 도전!")+"</b>"
+      +"<span class='stats'>보유 예산 💰"+w.b+" · 근무표에서 장비 보급</span></div>"
+      +(survived?"<p class='stats' style='text-align:center'>"+(SH.newBest?"🏅 <b>최고 기록 갱신!</b> ":"")+"정비 시간 <b>"+SH.sec+"초</b> · 이 요일 최고 <b>"+SH.best+"초</b></p>":"")
+      +"<p class='stats' style='text-align:center'>"+(got[0]?"✅":"❌")+" 정비 완료 · "+(got[1]?"✅":"❌")+" 시간 25% 남김 · "+(got[2]?"✅":"❌")+" 민원 절반 아래</p>"
+      +"<div class='lesson'>"
+      +(DAY.goal?"<em>"+(goalOk?"📘✅":"📘")+" 교육 목표: "+DAY.goal.txt+"</em>":"")
+      +(S.misOk?"<em>⚡ 돌발 미션 성공</em>":"")+"</div>";
+    if(ra>rb) st+="<div class='promo'>"+(IMG.ic_promo?"<img src='"+IMG.ic_promo.src+"' alt=''>":"")+"🎉 승진했습니다!<b>"+RANKS[rb].n+" → "+RANKS[ra].n+"</b><span class='stats'>혜택: "+perkTxt(ra)+"</span></div>";
+    else if(ra<RANKS.length-1) st+="<p class='stats' style='text-align:center'>직급 "+RANKS[ra].n+" · 다음 승진까지 별 "+(RANKS[ra+1].at-after)+"개</p>";
+    if(survived && w.s.every(function(v){ return v>0; }))
+      st+="<div class='cert' style=\"background-image:url('"+(IMG.cert_frame?IMG.cert_frame.src:"")+"')\"><b>주간 근무 이수증</b>"
+        +"<span>도시미관 실무 5일 과정을 마쳤습니다</span>"
+        +"<span>용인시 "+GU[GUK].n+" 도시미관 담당 · "+RANKS[ra].n+"</span>"
+        +"<i>"+DAYS.map(function(d){ return d.s+" "+d.t; }).join(" · ")+"</i>"
+        +"<i>별 "+after+"/15 · "+new Date().toLocaleDateString("ko-KR")+"</i></div>";
+    if(survived && DAYK<4) nextDay=DAYK+1;
+  }
+  $("oStar").innerHTML=st;
+  $("againBtn").textContent=nextDay!==null?STAGES[nextDay].n+" 출근 →":survived?"다시 하기":"다시 도전";
+  $("over").hidden=false; $("againBtn").focus();
+}
+
+/* 기록 카드 — 결과를 이미지 한 장으로(단톡방 공유용). 서버 없이 이 기기에서 그린다 */
+let SH={};
+function shareCard(noImg){
+  const c=document.createElement("canvas"); c.width=720; c.height=960; const g=c.getContext("2d");
+  FONT=FONT||getComputedStyle(document.body).fontFamily;
+  const bg=g.createLinearGradient(0,0,0,960); bg.addColorStop(0,"#22311f"); bg.addColorStop(1,"#0e140d"); g.fillStyle=bg; g.fillRect(0,0,720,960);
+  const im=!noImg&&IMG[SH.img];
+  if(im){ const r=Math.max(720/im.naturalWidth,400/im.naturalHeight), w=720/r, h=400/r;
+    g.drawImage(im,(im.naturalWidth-w)/2,(im.naturalHeight-h)/2,w,h,0,0,720,400);
+    const fd=g.createLinearGradient(0,240,0,400); fd.addColorStop(0,"rgba(14,20,13,0)"); fd.addColorStop(1,"#1b2719"); g.fillStyle=fd; g.fillRect(0,240,720,160); }
+  const T=function(t,y,sz,col,w){ g.font=(w||800)+" "+sz+"px "+FONT; g.fillStyle=col; g.textAlign="center"; g.fillText(t,360,y); };
+  T("용인시 도시미관 교육 게임",440,24,"#9fb59a",600);
+  T("우리 구역",500,58,"#ffd84a",900);
+  T(SH.day+" · 용인시 "+SH.gu,555,32,"#ffffff",700);
+  T(SH.head,600,28,SH.ok?"#9be89b":"#ff9a8a",700);
+  if(SH.stars!==null) T("★★★".slice(0,SH.stars)+"☆☆☆".slice(0,3-SH.stars),690,76,"#ffd84a",900);
+  T(SH.sec+"초",800,92,"#ffffff",900);
+  T(SH.ok?"정비 시간"+(SH.best?" · 이 요일 최고 "+SH.best+"초":""):"버틴 시간",840,24,"#c9d6c4",600);
+  T("처리 "+SH.kills+"건 · 점수 "+SH.score+" · Lv "+SH.lvl+(SH.rank?" · "+SH.rank:""),885,26,"#e8efe5",600);
+  T((SH.proc?"✅ 적법절차 준수":"")+(SH.newBest?"   🏅 최고 기록 갱신!":""),925,26,"#ffd84a",700);
+  if(im){ try{ c.toDataURL(); }catch(err){ return shareCard(true); } }        // 그림이 막히면 글자만
+  return c;
+}
+function shareText(){ return "[우리 구역] "+SH.day+" · "+SH.gu+" "+(SH.ok?"클리어 "+SH.sec+"초":SH.head)+(SH.stars!==null?" "+"★★★".slice(0,SH.stars)+"☆☆☆".slice(0,3-SH.stars):"")+" · 처리 "+SH.kills+"건 — 용인시 도시미관 교육 게임"; }
+$("shareBtn").addEventListener("click",async function(){
+  const c=shareCard(), txt=shareText();
+  try{
+    const blob=await new Promise(function(r){ c.toBlob(r,"image/png"); });
+    const f=new File([blob],"우리구역_기록.png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],text:txt}); return; }
+  }catch(err){ if(err&&err.name==="AbortError") return; }                   // 공유창을 닫은 건 그대로 둔다
+  $("shareOut").innerHTML="<img src='"+c.toDataURL("image/png")+"' alt='내 기록 카드'><p class='stats' style='text-align:center'>이미지를 길게 눌러 저장한 뒤 단톡방에 올려 보세요</p>";
+  try{ await navigator.clipboard.writeText(txt); $("shareOut").innerHTML+="<p class='stats' style='text-align:center'>기록 문구도 복사했습니다</p>"; }catch(err){}
+});
+function esc(s){ return String(s).replace(/[&<>"]/g,function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]; }); }
+/* 받침 유무로 이/가 고르기 */
+function eul(s){ const c=s.charCodeAt(s.length-1)-0xAC00; return (c>=0 && c<11172 && c%28!==0) ? "을" : "를"; }
+function josa(s){
+  const c=s.charCodeAt(s.length-1)-0xAC00;
+  return (c>=0 && c<11172 && c%28!==0) ? "이" : "가";
+}
+
+function showMap(){ running=false; buildMap(); $("shop").hidden=true; $("map").style.backgroundImage=$("intro").style.backgroundImage; $("map").hidden=false; }
+function play(){ audioOn(); $("map").hidden=true; $("intro").hidden=true; fit(); bgmName=""; newGame(); }
+$("startBtn").addEventListener("click",function(){ audioOn(); $("intro").hidden=true; showMap(); });
+$("goBtn").addEventListener("click",play);
+$("freeBtn").addEventListener("click",function(){ DAYK=-1; play(); });
+$("shopBtn").addEventListener("click",function(){ $("shop").hidden=!$("shop").hidden; });
+$("homeBtn").addEventListener("click",function(){ $("map").hidden=true; $("intro").hidden=false; });
+$("againBtn").addEventListener("click",function(){ if(DAYK<0) DAYK=firstOpen(); if(nextDay!==null) DAYK=nextDay; $("over").hidden=true; play(); });
+$("weekBtn").addEventListener("click",function(){ $("over").hidden=true; if(nextDay!==null) DAYK=nextDay; else if(DAYK<0) DAYK=firstOpen(); showMap(); bgm("bgm_main"); });
+addEventListener("resize",fit);
+
+fit(); load();
+try{ const p=+(localStorage.getItem("uriguyeok4")||0), d=dexLoad().length;
+  $("best").innerHTML=(p?"최고 점수 <b>"+p+"</b> · ":"")+"위반 도감 <b>"+d+" / "+DEX_N+"</b>"; }catch(err){}
+</script>

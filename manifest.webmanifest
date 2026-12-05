@@ -1,0 +1,14 @@
+{
+  "name": "우리 구역 — 용인시 도시미관 교육 게임",
+  "short_name": "우리 구역",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#11150f",
+  "theme_color": "#11150f",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
