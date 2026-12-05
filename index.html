@@ -2437,8 +2437,10 @@ function josa(s){
 }
 
 function showMap(){ running=false; buildMap(); $("shop").hidden=true; $("map").style.backgroundImage=$("intro").style.backgroundImage; $("map").hidden=false; }
-function play(){ audioOn(); $("map").hidden=true; $("intro").hidden=true; fit(); bgmName=""; newGame(); }
-$("startBtn").addEventListener("click",function(){ audioOn(); $("intro").hidden=true; showMap(); });
+function play(){ audioOn(); goFull(); $("map").hidden=true; $("intro").hidden=true; fit(); bgmName=""; newGame(); }
+$("startBtn").addEventListener("click",function(){ audioOn(); goFull(); $("intro").hidden=true; showMap(); });
+/* 휴대폰 브라우저(안드로이드 Chrome·삼성 인터넷)에서는 주소창·상태바를 숨겨 화면을 꽉 채운다. 아이폰·앱 내부 브라우저는 조용히 무시 */
+function goFull(){ const d=document.documentElement; if(d.requestFullscreen&&!document.fullscreenElement&&matchMedia("(pointer:coarse)").matches) d.requestFullscreen({navigationUI:"hide"}).catch(function(){}); }
 $("goBtn").addEventListener("click",play);
 $("freeBtn").addEventListener("click",function(){ DAYK=-1; play(); });
 $("shopBtn").addEventListener("click",function(){ $("shop").hidden=!$("shop").hidden; });
